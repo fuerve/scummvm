@@ -150,6 +150,8 @@ Common::Error StarkEngine::run() {
 	// Start running
 	mainLoop();
 	closePanel();
+	if (_focusPause.isActive())
+		_focusPause.clear();
 	if (_gamePauseToken.isActive())
 		_gamePauseToken.clear();
 
@@ -194,8 +196,17 @@ void StarkEngine::processEvents() {
 			r.clearHeld();
 			r.pending = -1;
 			StarkUserInterface->showHotspots(false);
+			if (r.value[Replay::kFocus] && StarkUserInterface->isInGameScreen() && !_focusPause.isActive())
+				_focusPause = pauseEngine();
 			continue;
 		}
+		if (e.type == Common::EVENT_FOCUS_GAINED) {
+			if (_focusPause.isActive())
+				_focusPause.clear();
+			continue;
+		}
+		if (_focusPause.isActive() && e.type != Common::EVENT_SCREEN_CHANGED)
+			continue;
 		if (r.panel != Replay::kClosed && e.type != Common::EVENT_SCREEN_CHANGED) {
 			if (e.type == Common::EVENT_KEYDOWN && !e.kbdRepeat)
 				panelKey(e.kbd);
@@ -298,7 +309,7 @@ void StarkEngine::updateDisplayScene() {
 
 	// Render the current scene
 	// Update the UI state before displaying the scene
-	if (replay().panel == Replay::kClosed && !replay().clean)
+	if (replay().panel == Replay::kClosed && !replay().clean && !_focusPause.isActive())
 		StarkUserInterface->onGameLoop();
 
 	// Tell the UI to render, and update implicitly, if this leads to new mouse-over events.

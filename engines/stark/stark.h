@@ -125,7 +125,7 @@ private:
 	static void checkRecommendedDatafiles();
 
 	Graphics::FrameLimiter *_frameLimiter;
-	PauseToken _panelPause;
+	PauseToken _panelPause, _focusPause;
 	bool _shortcutsWereEnabled = true;
 	void updateReplay();
 	void openPanel(Replay::Panel mode);
