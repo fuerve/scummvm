@@ -69,6 +69,30 @@ void Replay::option(int i, int direction) {
 	refresh();
 }
 
+void Replay::search() {
+	matches.clear();
+	page = 0;
+	Common::String needle = query;
+	needle.toLowercase();
+	for (int i = (int)StarkDiary->countDialog() - 1; i >= 0; --i) {
+		const auto &dialog = StarkDiary->getDialog(i);
+		for (int j = (int)dialog.lines.size() - 1; j >= 0; --j) {
+			const auto &line = dialog.lines[j];
+			Common::String speaker = "Speaker";
+			if (line.characterId == StarkGlobal->getApril()->getCharacterIndex())
+				speaker = "April";
+			else if (line.characterId == dialog.characterId)
+				speaker = dialog.characterName;
+			Common::String result = speaker + ": " + line.line;
+			Common::String lower = result;
+			lower.toLowercase();
+			if (needle.empty() || lower.contains(needle))
+				matches.push_back(result);
+		}
+	}
+	refresh();
+}
+
 void Replay::refresh() {
 	for (auto &s : rows)
 		s.clear();
@@ -76,6 +100,14 @@ void Replay::refresh() {
 		rows[0] = "JOURNEY SETTINGS     /     Press a key to change an option      Esc to return";
 		for (int i = 0; i < kCount; ++i)
 			rows[i + 1] = Common::String::format("  %c     %s|%s", toupper(kOptionKeys[i]), kSettings[i].label, kSettings[i].choices[value[i]]);
+	} else if (panel == kSearch) {
+		rows[0] = "DIALOGUE     /     Type to search     Backspace to edit     Esc to close";
+		rows[1] = "> " + query + "_";
+		rows[3] = Common::String::format("Match %d of %u     /     Left and right to browse", matches.empty() ? 0 : page + 1, matches.size());
+		if (!matches.empty())
+			rows[5] = matches[page];
+		else
+			rows[5] = "No matching lines in the conversation log.";
 	}
 }
 
@@ -107,13 +139,33 @@ void StarkEngine::openPanel(Replay::Panel mode) {
 		_shortcutsWereEnabled = map->isEnabled();
 		map->setEnabled(false);
 	}
-	r.refresh();
+	if (r.panel == Replay::kSearch) {
+		r.query.clear();
+		r.search();
+	} else
+		r.refresh();
 }
 
 void StarkEngine::panelKey(const Common::KeyState &key) {
 	Replay &r = replay();
 	if (key.keycode == Common::KEYCODE_ESCAPE || (r.panel == Replay::kOptions && key.keycode == Common::KEYCODE_h)) {
 		closePanel();
+		return;
+	}
+	if (r.panel == Replay::kSearch) {
+		if (key.keycode == Common::KEYCODE_LEFT || key.keycode == Common::KEYCODE_RIGHT) {
+			if (!r.matches.empty()) {
+				int n = (int)r.matches.size();
+				r.page = (r.page + n + (key.keycode == Common::KEYCODE_RIGHT ? 1 : -1)) % n;
+				r.refresh();
+			}
+		} else if (key.keycode == Common::KEYCODE_BACKSPACE && !r.query.empty()) {
+			r.query.deleteLastChar();
+			r.search();
+		} else if (key.ascii >= 32 && key.ascii <= 126 && r.query.size() < 40) {
+			r.query += (char)key.ascii;
+			r.search();
+		}
 		return;
 	}
 	if (key.ascii < 32 || key.ascii > 126)

@@ -243,6 +243,9 @@ void StarkEngine::processEvents() {
 				case kActionOptions:
 					openPanel(Replay::kOptions);
 					continue;
+				case kActionSearch:
+					openPanel(Replay::kSearch);
+					continue;
 				case kActionClean:
 					r.clean = true;
 					r.clearHeld();

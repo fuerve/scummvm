@@ -348,6 +348,11 @@ Common::KeymapArray StarkMetaEngine::initKeymaps(const char *target) const {
 	act->addDefaultInputMapping("h");
 	gameKeyMap->addAction(act);
 
+	act = new Action("TLJSEARCH", _("Search conversation log"));
+	act->setCustomEngineActionEvent(kActionSearch);
+	act->addDefaultInputMapping("k");
+	gameKeyMap->addAction(act);
+
 	act = new Action("TLJCLEAN", _("Toggle clean view"));
 	act->setCustomEngineActionEvent(kActionClean);
 	act->addDefaultInputMapping("c");
