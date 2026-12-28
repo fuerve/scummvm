@@ -223,6 +223,10 @@ void StarkEngine::processEvents() {
 			continue;
 		}
 		if (!isPaused() && StarkUserInterface->canExplore() && !StarkResourceProvider->hasLocationChangeRequest()) {
+			if (r.value[Replay::kWheel] && (e.type == Common::EVENT_WHEELUP || e.type == Common::EVENT_WHEELDOWN)) {
+				StarkUserInterface->handleActions(e.type == Common::EVENT_WHEELUP ? kActionCycleBackInventory : kActionCycleForwardInventory);
+				continue;
+			}
 			if (start && !e.kbdRepeat) {
 				switch (e.customType) {
 				case kActionOptions:

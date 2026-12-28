@@ -45,7 +45,7 @@ Replay &replay() {
 	return StarkServices::instance().replayState;
 }
 
-static const char kOptionKeys[] = "1234567";
+static const char kOptionKeys[] = "12345678";
 
 static const char kHistoryKeys[] = "qw1234567890";
 static_assert(ARRAYSIZE(kOptionKeys) == Replay::kCount + 1, "One key per option");
