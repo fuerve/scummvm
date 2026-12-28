@@ -42,6 +42,7 @@ static const ReplaySetting kSettings[] = {
 	{"speed", _s("Movement speed"), 0, 3, {_s("Normal"), _s("125%"), _s("150%")}},
 	{"wheel", _s("Cycle inventory with mouse wheel"), 1, 2, {_s("Off"), _s("On")}},
 	{"focus", _s("Pause on focus loss"), 1, 2, {_s("Off"), _s("On")}},
+	{"checkpoints", _s("Rolling checkpoints"), 2, 4, {_s("Off"), _s("2 min"), _s("5 min"), _s("10 min")}},
 	{"contrast", _s("White subtitles on black"), 0, 2, {_s("Off"), _s("On")}},
 	{"run_mode", _s("Movement mode"), 0, 3, {_s("Original"), _s("Shift to run"), _s("Always run")}},
 	{"accelerate", _s("Acceleration"), 1, 3, {_s("Off"), _s("2x"), _s("3x")}},

@@ -54,6 +54,7 @@ struct Replay {
 		kSpeed,
 		kWheel,
 		kFocus,
+		kInterval,
 		kContrast,
 		kRunning,
 		kAccelerate,
@@ -64,7 +65,7 @@ struct Replay {
 	};
 
 	// All panels share the same header row and one row per setting.
-	static const int kPanelRows = 15;
+	static const int kPanelRows = kCount + 1;
 	static_assert(kSlotCount + 2 <= kPanelRows, "Save history needs a header and footer");
 
 	int value[kCount] = {};

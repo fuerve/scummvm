@@ -45,7 +45,7 @@ Replay &replay() {
 	return StarkServices::instance().replayState;
 }
 
-static const char kOptionKeys[] = "1234567890qwe";
+static const char kOptionKeys[] = "1234567890qwer";
 
 static const char kHistoryKeys[] = "qw1234567890";
 static_assert(ARRAYSIZE(kOptionKeys) == Replay::kCount + 1, "One key per option");
@@ -57,14 +57,19 @@ void Replay::setup() {
 }
 
 void Replay::reloadSettings() {
+	const int oldInterval = value[kInterval];
 	for (int i = 0; i < kCount; ++i)
 		value[i] = settingValue(i, ConfMan.getActiveDomainName());
+	if (oldInterval != value[kInterval])
+		elapsed = 0;
 	if (panel == kOptions)
 		refresh();
 }
 
 void Replay::option(int i, int direction) {
 	value[i] = (value[i] + kSettings[i].count + direction) % kSettings[i].count;
+	if (i == kInterval)
+		elapsed = 0;
 	ConfMan.setInt(settingKey(i), value[i]);
 	refresh();
 }
@@ -240,6 +245,15 @@ void StarkEngine::updateReplay() {
 		r.pending = -1;
 	} else
 		r.noticeTime -= delta;
+	static const uint32 minutes[] = {0, 2, 5, 10};
+	uint32 limit = minutes[r.value[Replay::kInterval]] * 60000;
+	if (limit && !r.clean) {
+		r.elapsed += delta;
+		if (r.elapsed < limit || StarkGameInterface->isAprilWalking())
+			return;
+		r.elapsed = 0;
+		saveReplay(false);
+	}
 }
 
 } // End of namespace Stark
