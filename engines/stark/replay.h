@@ -51,8 +51,10 @@ struct Replay {
 		kColors,
 		kSize,
 		kInventoryHints,
+		kSpeed,
 		kWheel,
 		kFocus,
+		kRunning,
 		kOpacity,
 		kSeen,
 		kCount
