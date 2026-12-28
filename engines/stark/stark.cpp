@@ -19,6 +19,7 @@
  *
  */
 
+#include "engines/stark/resources/sound.h"
 #include "engines/stark/stark.h"
 
 #include "engines/stark/console.h"
@@ -240,6 +241,10 @@ void StarkEngine::processEvents() {
 			}
 			if (start && !e.kbdRepeat) {
 				switch (e.customType) {
+				case kActionRepeatLine:
+					if (!Resources::Sound::repeatLine())
+						r.message("No finished voice line in this scene");
+					continue;
 				case kActionOptions:
 					openPanel(Replay::kOptions);
 					continue;

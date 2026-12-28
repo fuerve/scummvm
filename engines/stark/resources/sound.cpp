@@ -36,7 +36,37 @@
 namespace Stark {
 namespace Resources {
 
+static Sound *lastLine = nullptr;
+static Audio::SoundHandle repeatHandle;
+
+void Sound::forgetLine() {
+	if (lastLine) {
+		g_system->getMixer()->stopHandle(repeatHandle);
+		repeatHandle = Audio::SoundHandle();
+		lastLine = nullptr;
+	}
+}
+
+void Sound::rememberLine() {
+	forgetLine();
+	if (_soundType == kSoundTypeVoice)
+		lastLine = this;
+}
+
+bool Sound::repeatLine() {
+	if (!lastLine || lastLine->isPlaying())
+		return false;
+	Audio::RewindableAudioStream *stream = lastLine->makeAudioStream();
+	if (!stream)
+		return false;
+	g_system->getMixer()->stopHandle(repeatHandle);
+	g_system->getMixer()->playStream(Audio::Mixer::kSpeechSoundType, &repeatHandle, stream);
+	return true;
+}
+
 Sound::~Sound() {
+	if (lastLine == this)
+		forgetLine();
 }
 
 Sound::Sound(Object *parent, byte subType, uint16 index, const Common::String &name) :

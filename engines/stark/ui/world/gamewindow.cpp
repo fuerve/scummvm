@@ -19,6 +19,8 @@
  *
  */
 
+#include "common/algorithm.h"
+#include "engines/stark/resources/sound.h"
 #include "engines/stark/ui/world/gamewindow.h"
 #include "engines/stark/scene.h"
 #include "engines/stark/gfx/bitmap.h"
@@ -528,6 +530,7 @@ void GameWindow::reset() {
 	showHotspots(false);
 	_markers.clear();
 	replay().seen.clear();
+	Resources::Sound::forgetLine();
 	_renderEntries.clear();
 	_objectUnderCursor = nullptr;
 	_objectRelativePosition.x = 0;

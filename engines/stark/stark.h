@@ -87,6 +87,7 @@ enum STARKAction {
 	kActionNextDialogue,
 	kActionSelectDialogue,
 	kActionSkip,
+	kActionRepeatLine,
 	kActionOptions,
 	kActionSearch,
 	kActionClean,

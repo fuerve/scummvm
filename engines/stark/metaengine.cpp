@@ -343,6 +343,11 @@ Common::KeymapArray StarkMetaEngine::initKeymaps(const char *target) const {
 	act->addDefaultInputMapping("JOY_BACK");
 	gameKeyMap->addAction(act);
 
+	act = new Action("TLJREPEAT", _("Replay last spoken line"));
+	act->setCustomEngineActionEvent(kActionRepeatLine);
+	act->addDefaultInputMapping("r");
+	gameKeyMap->addAction(act);
+
 	act = new Action("TLJOPTIONS", _("Journey settings"));
 	act->setCustomEngineActionEvent(kActionOptions);
 	act->addDefaultInputMapping("h");
