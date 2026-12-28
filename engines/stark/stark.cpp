@@ -216,6 +216,8 @@ void StarkEngine::processEvents() {
 				return;
 			continue;
 		}
+		if (end && e.customType == kActionSpeedUp)
+			r.fast = false;
 		if (start && e.customType != kActionShowHotspots && e.customType != kActionSaveScreenshot)
 			StarkUserInterface->showHotspots(false);
 		if ((start || end) && e.customType == kActionShowHotspots) {
@@ -233,6 +235,9 @@ void StarkEngine::processEvents() {
 				switch (e.customType) {
 				case kActionOptions:
 					openPanel(Replay::kOptions);
+					continue;
+				case kActionSpeedUp:
+					r.fast = true;
 					continue;
 				default:
 					break;
@@ -309,7 +314,9 @@ void StarkEngine::updateDisplayScene() {
 			// When the game is in fast forward mode, update
 			// the game resources for multiple frames,
 			// but render only once.
-		} while (StarkGlobal->isFastForward() && frames < 100);
+		} while (!StarkResourceProvider->hasLocationChangeRequest() &&
+				 ((StarkGlobal->isFastForward() && frames < 100) ||
+				  (replay().fast && frames <= replay().value[Replay::kAccelerate] && StarkUserInterface->canExplore())));
 		StarkGlobal->setNormalSpeed();
 	}
 

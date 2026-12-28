@@ -88,6 +88,7 @@ enum STARKAction {
 	kActionSelectDialogue,
 	kActionSkip,
 	kActionOptions,
+	kActionSpeedUp,
 };
 
 class StarkEngine : public Engine {

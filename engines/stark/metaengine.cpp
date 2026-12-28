@@ -348,6 +348,11 @@ Common::KeymapArray StarkMetaEngine::initKeymaps(const char *target) const {
 	act->addDefaultInputMapping("h");
 	gameKeyMap->addAction(act);
 
+	act = new Action("TLJSPEEDUP", _("Accelerate exploration (hold)"));
+	act->setCustomEngineActionEvent(kActionSpeedUp);
+	act->addDefaultInputMapping("SPACE");
+	gameKeyMap->addAction(act);
+
 	KeymapArray keymaps(2);
 	keymaps[0] = engineKeyMap;
 	keymaps[1] = gameKeyMap;

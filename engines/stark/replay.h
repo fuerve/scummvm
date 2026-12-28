@@ -55,6 +55,7 @@ struct Replay {
 		kWheel,
 		kFocus,
 		kRunning,
+		kAccelerate,
 		kOpacity,
 		kSeen,
 		kCount

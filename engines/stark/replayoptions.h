@@ -43,6 +43,7 @@ static const ReplaySetting kSettings[] = {
 	{"wheel", _s("Cycle inventory with mouse wheel"), 1, 2, {_s("Off"), _s("On")}},
 	{"focus", _s("Pause on focus loss"), 1, 2, {_s("Off"), _s("On")}},
 	{"run_mode", _s("Movement mode"), 0, 3, {_s("Original"), _s("Shift to run"), _s("Always run")}},
+	{"accelerate", _s("Acceleration"), 1, 3, {_s("Off"), _s("2x"), _s("3x")}},
 	{"opacity", _s("Marker opacity"), 0, 3, {_s("100%"), _s("80%"), _s("60%")}},
 	{"seen", _s("Mark examined objects"), 0, 2, {_s("Off"), _s("On")}}};
 static_assert(ARRAYSIZE(kSettings) == Replay::kCount, "Setting count");
