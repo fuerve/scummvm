@@ -220,6 +220,13 @@ void StarkEngine::processEvents() {
 			r.fast = false;
 		if (start && e.customType != kActionShowHotspots && e.customType != kActionSaveScreenshot)
 			StarkUserInterface->showHotspots(false);
+		if (r.clean && e.type != Common::EVENT_SCREEN_CHANGED) {
+			if (!isPaused() && start && (e.customType == kActionClean || e.customType == kActionSkip))
+				r.clean = false;
+			else if (start && e.customType == kActionSaveScreenshot)
+				_system->saveScreenshot();
+			continue;
+		}
 		if ((start || end) && e.customType == kActionShowHotspots) {
 			StarkUserInterface->showHotspots(!isPaused() && start);
 			continue;
@@ -235,6 +242,10 @@ void StarkEngine::processEvents() {
 				switch (e.customType) {
 				case kActionOptions:
 					openPanel(Replay::kOptions);
+					continue;
+				case kActionClean:
+					r.clean = true;
+					r.clearHeld();
 					continue;
 				case kActionSpeedUp:
 					r.fast = true;
