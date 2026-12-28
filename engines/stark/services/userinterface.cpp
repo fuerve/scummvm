@@ -306,6 +306,11 @@ bool UserInterface::skipFMV() {
 void UserInterface::render() {
 	if (isInGameScreen() && (replay().clean || replay().panel != Replay::kClosed)) {
 		_gameScreen->getGameWindow()->render();
+		if (replay().panel == Replay::kOptions) {
+			_cursor->setMouseHint("");
+			_cursor->setCursorType(Cursor::kDefault);
+			_cursor->render();
+		}
 		return;
 	}
 	_currentScreen->render();

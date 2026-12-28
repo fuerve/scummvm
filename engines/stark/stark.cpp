@@ -209,6 +209,23 @@ void StarkEngine::processEvents() {
 		if (_focusPause.isActive() && e.type != Common::EVENT_SCREEN_CHANGED)
 			continue;
 		if (r.panel != Replay::kClosed && e.type != Common::EVENT_SCREEN_CHANGED) {
+			if (r.panel == Replay::kOptions && (e.type == Common::EVENT_MOUSEMOVE ||
+												e.type == Common::EVENT_LBUTTONUP || e.type == Common::EVENT_RBUTTONUP)) {
+				StarkUserInterface->handleMouseMove(e.mouse);
+				Common::Point pos = StarkGfx->convertCoordinateCurrentToOriginal(e.mouse);
+				pos.y -= Gfx::Driver::kTopBorderHeight;
+				r.hover = -1;
+				if (Common::Rect(530, 15, 602, 38).contains(pos))
+					r.hover = Replay::kCount;
+				else if (Common::Rect(36, 41, 602, 41 + 22 * Replay::kCount).contains(pos))
+					r.hover = (pos.y - 41) / 22;
+				if (e.type != Common::EVENT_MOUSEMOVE && r.hover >= 0) {
+					if (r.hover == Replay::kCount)
+						closePanel();
+					else
+						r.option(r.hover, e.type == Common::EVENT_LBUTTONUP ? 1 : -1);
+				}
+			}
 			if (e.type == Common::EVENT_KEYDOWN && !e.kbdRepeat)
 				panelKey(e.kbd);
 			if (start && e.customType == kActionSkip)

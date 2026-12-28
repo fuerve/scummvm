@@ -243,7 +243,10 @@ void GameWindow::drawPanel() {
 				value->setText(r.rows[i].substr(split + 1));
 				value->setColor(Gfx::Color(255, 218, 135));
 				const int y = 21 + 22 * i;
-				if (i % 2)
+				if (r.hover == (int)i - 1) {
+					_markerRenderer->fill(Gfx::Color(42, 82, 92, 255), Common::Point(36, y - 2), 566, 21);
+					_markerRenderer->fill(line, Common::Point(36, y - 2), 3, 21);
+				} else if (i % 2)
 					_markerRenderer->fill(Gfx::Color(30, 43, 54, 240), Common::Point(36, y - 2), 566, 20);
 				text->render(Common::Point(42, y));
 				value->render(Common::Point(432, y));
@@ -252,6 +255,11 @@ void GameWindow::drawPanel() {
 			text->setText(r.rows[i]);
 			text->setColor(i == 0 || i == 14 || r.rows[i].hasPrefix(">") ? Gfx::Color(255, 215, 131) : Gfx::Color(246, 245, 237));
 			text->render(Common::Point(40, 19 + 22 * i));
+		}
+		if (r.panel == Replay::kOptions) {
+			_markerRenderer->fill(r.hover == Replay::kCount ? Gfx::Color(50, 106, 114, 255) : Gfx::Color(35, 61, 73, 255), Common::Point(530, 15), 72, 23);
+			_rows[Replay::kPanelRows]->setText("Done");
+			_rows[Replay::kPanelRows]->render(Common::Point(550, 19));
 		}
 	} else if (r.noticeTime && !r.clean) {
 		_rows[Replay::kPanelRows]->setText(r.notice);

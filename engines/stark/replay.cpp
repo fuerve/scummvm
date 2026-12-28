@@ -102,7 +102,7 @@ void Replay::refresh() {
 	for (auto &s : rows)
 		s.clear();
 	if (panel == kOptions) {
-		rows[0] = "JOURNEY SETTINGS     /     Press a key to change an option      Esc to return";
+		rows[0] = "JOURNEY SETTINGS     /     Left click: next     Right click: previous";
 		for (int i = 0; i < kCount; ++i)
 			rows[i + 1] = Common::String::format("  %c     %s|%s", toupper(kOptionKeys[i]), kSettings[i].label, kSettings[i].choices[value[i]]);
 	} else if (panel == kSearch) {
@@ -156,6 +156,7 @@ void StarkEngine::openPanel(Replay::Panel mode) {
 	r.clearHeld();
 	r.pending = -1;
 	r.noticeTime = 0;
+	r.hover = -1;
 	r.panel = mode;
 	_panelPause = pauseEngine();
 	auto *map = _system->getEventManager()->getKeymapper()->getKeymap("game-shortcuts");
