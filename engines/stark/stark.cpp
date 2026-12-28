@@ -19,7 +19,6 @@
  *
  */
 
-#include "engines/stark/resources/sound.h"
 #include "engines/stark/stark.h"
 
 #include "engines/stark/console.h"
@@ -461,6 +460,11 @@ void StarkEngine::checkRecommendedDatafiles() {
 	}
 }
 
+void StarkEngine::applyGameSettings() {
+	replay().clearHeld();
+	replay().reloadSettings();
+}
+
 bool StarkEngine::hasFeature(EngineFeature f) const {
 	// The TinyGL renderer does not support arbitrary resolutions for now
 	Common::String rendererConfig = ConfMan.get("renderer");
@@ -478,11 +482,11 @@ bool StarkEngine::hasFeature(EngineFeature f) const {
 			0);
 	bool softRenderer = matchingRendererType == Graphics::kRendererTypeTinyGL;
 
-	return
-		(f == kSupportsLoadingDuringRuntime) ||
-		(f == kSupportsSavingDuringRuntime) ||
-		(f == kSupportsArbitraryResolutions && !softRenderer) ||
-		(f == kSupportsReturnToLauncher);
+	return (f == kSupportsChangingOptionsDuringRuntime) ||
+		   (f == kSupportsLoadingDuringRuntime) ||
+		   (f == kSupportsSavingDuringRuntime) ||
+		   (f == kSupportsArbitraryResolutions && !softRenderer) ||
+		   (f == kSupportsReturnToLauncher);
 }
 
 bool StarkEngine::canLoadGameStateCurrently(Common::U32String *msg) {
