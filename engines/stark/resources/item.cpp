@@ -19,7 +19,9 @@
  *
  */
 
+#include "common/algorithm.h"
 #include "engines/stark/resources/item.h"
+#include "engines/stark/replay.h"
 
 #include "engines/stark/formats/xrc.h"
 #include "engines/stark/gfx/renderentry.h"
@@ -350,9 +352,18 @@ bool ItemVisual::canPerformAction(uint32 action, uint32 hotspotIndex) {
 	return table && table->canPerformAction(action);
 }
 
+Common::String ItemVisual::getHotspotId(uint32 hotspotIndex) const {
+	return getIndexAsString() + ":" + getName() + ":" + Common::String::format("%u", hotspotIndex);
+}
+
 bool ItemVisual::doAction(uint32 action, uint32 hotspotIndex) {
 	PATTable *table = findChildWithOrder<PATTable>(hotspotIndex);
 	if (table && table->canPerformAction(action)) {
+		if (action == PATTable::kActionLook) {
+			const Common::String id = getHotspotId(hotspotIndex);
+			if (Common::find(replay().seen.begin(), replay().seen.end(), id) == replay().seen.end())
+				replay().seen.push_back(id);
+		}
 		return table->runScriptForAction(action);
 	}
 

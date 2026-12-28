@@ -52,6 +52,7 @@ struct Replay {
 		kSize,
 		kInventoryHints,
 		kOpacity,
+		kSeen,
 		kCount
 	};
 

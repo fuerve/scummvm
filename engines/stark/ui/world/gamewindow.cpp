@@ -210,6 +210,12 @@ void GameWindow::collectMarkers() {
 				continue;
 
 			Common::String name = item->getHotspotTitle(i);
+			if (replay().value[Replay::kSeen]) {
+				const auto &seen = replay().seen;
+				if (Common::find(seen.begin(), seen.end(), item->getHotspotId(i)) != seen.end())
+					name += " (seen)";
+			}
+
 			Marker marker = {position, name, markerColor(table, _inventory->getSelectedInventoryItem())};
 			_markers.push_back(marker);
 		}
@@ -266,7 +272,7 @@ void GameWindow::drawMarkers() {
 		_markerRenderer->render(_markerBitmap[opacity][m.color], m.p - Common::Point(radius, radius), 2 * radius, 2 * radius);
 		occupied.push_back(Common::Rect::center(m.p.x, m.p.y, 2 * radius + 2, 2 * radius + 2));
 	}
-	if (!replay().value[Replay::kLabels])
+	if (!replay().value[Replay::kLabels] && !replay().value[Replay::kSeen])
 		return;
 
 	for (uint i = 0; i < _markers.size(); ++i) {
@@ -521,6 +527,7 @@ bool GameWindow::actionMenuVisible() const { return _actionMenu->isVisible(); }
 void GameWindow::reset() {
 	showHotspots(false);
 	_markers.clear();
+	replay().seen.clear();
 	_renderEntries.clear();
 	_objectUnderCursor = nullptr;
 	_objectRelativePosition.x = 0;
