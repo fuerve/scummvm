@@ -240,6 +240,8 @@ void StarkEngine::processEvents() {
 				continue;
 			}
 			if (start && !e.kbdRepeat) {
+				if (e.customType != kActionQuickLoad)
+					r.pending = -1;
 				switch (e.customType) {
 				case kActionRepeatLine:
 					if (!Resources::Sound::repeatLine())
@@ -258,6 +260,22 @@ void StarkEngine::processEvents() {
 				case kActionSpeedUp:
 					r.fast = true;
 					continue;
+				case kActionQuickSave:
+					saveReplay(true);
+					continue;
+				case kActionQuickLoad: {
+					const int index = Replay::lastSaveIndex(true);
+					if (index < 0)
+						r.message("No quick save yet. Use F11 first.");
+					else if (r.pending == Replay::kFirstSlot + index) {
+						restoreReplay(r.pending);
+						return;
+					} else {
+						r.pending = Replay::kFirstSlot + index;
+						r.message("Press F12 again to load your latest quick save");
+					}
+					continue;
+				}
 				default:
 					break;
 				}
@@ -568,6 +586,8 @@ Common::Error StarkEngine::saveGameState(int slot, const Common::String &desc, b
 		StarkUserInterface->freeGameScreenThumbnail();
 	}
 
+	if (Replay::isReplaySlot(slot))
+		save->finalize();
 	if (save->err()) {
 		warning("An error occurred when writing '%s'", filename.c_str());
 		delete save;
@@ -580,6 +600,8 @@ Common::Error StarkEngine::saveGameState(int slot, const Common::String &desc, b
 }
 
 Common::String StarkEngine::formatSaveName(const char *target, int slot) {
+	if (Replay::isReplaySlot(slot))
+		return Common::String::format("%s-replay-%02d.tlj", target, slot - Replay::kFirstSlot);
 	return Common::String::format("%s-%03d.tlj", target, slot);
 }
 

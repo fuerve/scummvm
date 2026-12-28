@@ -179,6 +179,48 @@ void StarkEngine::panelKey(const Common::KeyState &key) {
 		r.option(i);
 }
 
+void StarkEngine::restoreReplay(int slot) {
+	Replay &r = replay();
+	r.pending = -1;
+	r.clearHeld();
+	r.noticeTime = 0;
+	if (!canLoadGameStateCurrently() || loadGameState(slot).getCode() != Common::kNoError)
+		r.message("No readable save in that slot");
+	else
+		r.elapsed = 0;
+}
+
+static const char *replayIndexKey(bool quick) {
+	return quick ? "tlj_last_quick" : "tlj_last_auto";
+}
+
+static int slotCount(bool quick) {
+	return quick ? Replay::kQuickSlots : Replay::kCheckpointSlots;
+}
+
+int Replay::lastSaveIndex(bool quick) {
+	const char *key = replayIndexKey(quick);
+	return ConfMan.hasKey(key) ? CLIP(ConfMan.getInt(key), -1, slotCount(quick) - 1) : -1;
+}
+
+void StarkEngine::saveReplay(bool quick) {
+	Replay &r = replay();
+	if (!canSaveGameStateCurrently() || StarkResourceProvider->hasLocationChangeRequest())
+		return;
+	const int index = (Replay::lastSaveIndex(quick) + 1) % slotCount(quick);
+	const int slot = Replay::kFirstSlot + (quick ? 0 : Replay::kQuickSlots) + index;
+	r.noticeTime = 0;
+	r.pending = -1;
+	StarkUserInterface->showHotspots(false);
+	if (saveGameState(slot, quick ? "Quick save" : "Checkpoint", !quick).getCode() != Common::kNoError) {
+		r.message("Save failed");
+		return;
+	}
+	ConfMan.setInt(replayIndexKey(quick), index);
+	ConfMan.flushToDisk();
+	r.message(quick ? "Quick save complete" : "Checkpoint saved");
+}
+
 void StarkEngine::updateReplay() {
 	Replay &r = replay();
 	uint32 delta = MIN<uint32>(250, _frameLimiter->getLastFrameDuration());

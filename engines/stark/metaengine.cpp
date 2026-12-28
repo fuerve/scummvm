@@ -368,6 +368,16 @@ Common::KeymapArray StarkMetaEngine::initKeymaps(const char *target) const {
 	act->addDefaultInputMapping("SPACE");
 	gameKeyMap->addAction(act);
 
+	act = new Action("TLJQUICKSAVE", _("Quick save"));
+	act->setCustomEngineActionEvent(kActionQuickSave);
+	act->addDefaultInputMapping("F11");
+	gameKeyMap->addAction(act);
+
+	act = new Action("TLJQUICKLOAD", _("Quick load (press twice)"));
+	act->setCustomEngineActionEvent(kActionQuickLoad);
+	act->addDefaultInputMapping("F12");
+	gameKeyMap->addAction(act);
+
 	KeymapArray keymaps(2);
 	keymaps[0] = engineKeyMap;
 	keymaps[1] = gameKeyMap;

@@ -92,6 +92,8 @@ enum STARKAction {
 	kActionSearch,
 	kActionClean,
 	kActionSpeedUp,
+	kActionQuickSave,
+	kActionQuickLoad,
 };
 
 class StarkEngine : public Engine {
@@ -132,6 +134,8 @@ private:
 	PauseToken _panelPause, _focusPause;
 	bool _shortcutsWereEnabled = true;
 	void updateReplay();
+	void saveReplay(bool quick);
+	void restoreReplay(int slot);
 	void openPanel(Replay::Panel mode);
 	void closePanel();
 	void panelKey(const Common::KeyState &key);
