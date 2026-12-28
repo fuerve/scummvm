@@ -439,6 +439,11 @@ void UserInterface::doQueuedScreenChange() {
 	}
 }
 
+void UserInterface::showHotspots(bool visible) {
+	if (_gameScreen)
+		_gameScreen->getGameWindow()->showHotspots(visible && isInGameScreen() && isInteractive() && !_modalDialog->isVisible());
+}
+
 void UserInterface::handleActions(Common::CustomEventType customType) {
 	if (_modalDialog->isVisible()) {
 		_modalDialog->onKeyPress(customType);

@@ -74,6 +74,7 @@ enum STARKAction {
 	kActionCycleBackInventory,
 	kActionCycleForwardInventory,
 	kActionInventory,
+	kActionShowHotspots,
 	kActionDisplayExits,
 	kActionExitGame,
 	kActionPause,
@@ -86,7 +87,6 @@ enum STARKAction {
 	kActionSelectDialogue,
 	kActionSkip
 };
-
 
 class StarkEngine : public Engine {
 public:

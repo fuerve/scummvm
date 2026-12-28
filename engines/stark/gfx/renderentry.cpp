@@ -21,7 +21,6 @@
 
 #include "engines/stark/gfx/renderentry.h"
 #include "engines/stark/gfx/driver.h"
-
 #include "engines/stark/resources/item.h"
 
 #include "engines/stark/visual/actor.h"
@@ -214,6 +213,37 @@ VisualText *RenderEntry::getText() const {
 		return nullptr;
 	}
 	return _visual->get<VisualText>();
+}
+
+Common::Rect RenderEntry::hotspotBounds() const {
+	if (!_clickable || !_visual || !_owner)
+		return Common::Rect();
+	// Mirror the origins used by containsPoint, including image offsets and video frames.
+	if (VisualImageXMG *image = getImage()) {
+		Common::Rect r(image->getWidth(), image->getHeight());
+		Common::Point origin = _position - image->getHotspot();
+		r.translate(origin.x, origin.y);
+		return r;
+	}
+	if (VisualText *text = getText()) {
+		Common::Rect r = text->getRect();
+		r.translate(_position.x, _position.y);
+		return r;
+	}
+	if (VisualSmacker *movie = _visual->get<VisualSmacker>()) {
+		Common::Rect r(movie->getWidth(), movie->getHeight());
+		Common::Point origin = movie->getPosition() - _position;
+		r.translate(origin.x, origin.y);
+		return r;
+	}
+	Common::Rect r;
+	if (VisualActor *actor = _visual->get<VisualActor>())
+		r = actor->getBoundingRect(_position3D, _direction3D);
+	else if (VisualProp *prop = _visual->get<VisualProp>())
+		r = prop->hotspotBounds(_position3D, _direction3D);
+	// convertPosition3DToGameScreenOriginal measures Y from the bottom of the full display.
+	r.translate(0, Driver::kGameViewportHeight + Driver::kTopBorderHeight - Driver::kOriginalHeight);
+	return r;
 }
 
 Common::Rect RenderEntry::getBoundingRect() const {

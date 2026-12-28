@@ -21,6 +21,10 @@
 
 #include "engines/stark/ui/world/gamewindow.h"
 #include "engines/stark/scene.h"
+#include "engines/stark/gfx/bitmap.h"
+#include "graphics/surface.h"
+#include "engines/stark/gfx/surfacerenderer.h"
+#include "engines/stark/resources/pattable.h"
 #include "engines/stark/gfx/driver.h"
 #include "engines/stark/resources/anim.h"
 #include "engines/stark/resources/knowledgeset.h"
@@ -51,6 +55,27 @@ GameWindow::GameWindow(Gfx::Driver *gfx, Cursor *cursor, ActionMenu *actionMenu,
 	_position.translate(0, Gfx::Driver::kTopBorderHeight);
 	_visible = true;
 
+	_markerRenderer = _gfx->createSurfaceRenderer();
+	// Draw a single shared high-resolution diamond. A dark rim keeps it legible on bright scenes.
+	Graphics::Surface icon;
+	icon.create(56, 56, Gfx::Driver::getRGBAPixelFormat());
+	const uint32 rim = icon.format.ARGBToColor(240, 45, 24, 9);
+	const uint32 light = icon.format.ARGBToColor(255, 255, 247, 198);
+	const uint32 gold = icon.format.ARGBToColor(255, 255, 190, 55);
+	for (int y = 0; y < icon.h; ++y) {
+		for (int x = 0; x < icon.w; ++x) {
+			const int d = ABS(2 * x - 55) + ABS(2 * y - 55);
+			uint32 pixel = 0;
+			if (d <= 8)
+				pixel = light;
+			else if (d <= 14 || (d >= 26 && d <= 54))
+				pixel = (d >= 32 && d <= 46) ? (y < 28 ? light : gold) : rim;
+			icon.setPixel(x, y, pixel);
+		}
+	}
+	_markerBitmap = _gfx->createBitmap(&icon);
+	_markerBitmap->setSamplingFilter(Gfx::Bitmap::kLinear);
+	icon.free();
 	_fadeRenderer = _gfx->createFadeRenderer();
 
 	_exitArrow = StarkStaticProvider->getUIElement(StaticProvider::kExitArrow);
@@ -62,7 +87,87 @@ GameWindow::GameWindow(Gfx::Driver *gfx, Cursor *cursor, ActionMenu *actionMenu,
 }
 
 GameWindow::~GameWindow() {
+	delete _markerBitmap;
+	delete _markerRenderer;
 	delete _fadeRenderer;
+}
+
+// Use the same front-to-back order as checkObjectAtPos without touching cursor state.
+bool GameWindow::markerHit(Gfx::RenderEntry *entry, int index, const Common::Point &p) const {
+	const Common::Rect viewport = _gfx->gameViewport();
+	const Common::Point mouse(viewport.left + (2 * p.x + 1) * viewport.width() / (2 * Gfx::Driver::kGameViewportWidth),
+							  viewport.top + (2 * p.y + 1) * viewport.height() / (2 * Gfx::Driver::kGameViewportHeight));
+	const Math::Ray ray = StarkScene->makeRayFromMouse(mouse);
+	for (int i = (int)_renderEntries.size() - 1; i >= 0; --i) {
+		Gfx::RenderEntry *candidate = _renderEntries[i];
+		Common::Point relative;
+		if (candidate->containsPoint(p, relative, Common::Rect()) || candidate->intersectRay(ray))
+			return candidate == entry && entry->getOwner()->getHotspotIndexForPoint(relative) == index;
+		if (candidate == entry)
+			return false;
+	}
+	return false;
+}
+
+void GameWindow::collectMarkers() {
+	_markers.clear();
+	const Common::Rect view(Gfx::Driver::kGameViewportWidth, Gfx::Driver::kGameViewportHeight);
+	for (Gfx::RenderEntry *entry : _renderEntries) {
+		const Common::Rect bounds = entry->hotspotBounds();
+		if (bounds.isEmpty() || !bounds.intersects(view))
+			continue;
+		Resources::ItemVisual *item = entry->getOwner();
+		const Resources::Anim *anim = item->getAnim();
+		if (!anim)
+			continue;
+		const Resources::Image *image = anim->hotspotImage();
+		const uint count = image ? image->hotspotPolygons().size() : 1;
+		for (uint i = 0; i < count; ++i) {
+			Resources::PATTable *table = item->findChildWithOrder<Resources::PATTable>(i);
+			if (!table || table->listPossibleActions().empty())
+				continue;
+			Common::Rect region = bounds;
+			if (image) {
+				const Resources::Image::Polygon &poly = image->hotspotPolygons()[i];
+				if (poly.size() < 3)
+					continue;
+				region = Common::Rect(poly[0].x, poly[0].y, poly[0].x, poly[0].y);
+				for (const Common::Point &v : poly)
+					region.extend(v);
+				region.translate(bounds.left, bounds.top);
+				region.clip(bounds);
+			}
+			region.clip(view);
+			if (region.isEmpty())
+				continue;
+
+			// Try the centre first, then finer grids for concave or partly obscured targets.
+			bool found = false;
+			for (int n = 1; n <= 8 && !found; n *= 2) {
+				for (int y = 0; y < n && !found; ++y) {
+					for (int x = 0; x < n; ++x) {
+						Common::Point p(region.left + (2 * x + 1) * region.width() / (2 * n),
+										region.top + (2 * y + 1) * region.height() / (2 * n));
+						if (markerHit(entry, i, p)) {
+							_markers.push_back(p);
+							found = true;
+							break;
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+void GameWindow::drawMarkers() {
+	_markerAge += StarkGlobal->getMillisecondsPerGameloop();
+	if (_markerAge >= 100) {
+		collectMarkers();
+		_markerAge = 0;
+	}
+	for (const Common::Point &p : _markers)
+		_markerRenderer->render(_markerBitmap, p - Common::Point(7, 7), 14, 14);
 }
 
 void GameWindow::onRender() {
@@ -81,7 +186,12 @@ void GameWindow::onRender() {
 		element++;
 	}
 
-	if (_displayExit) {
+	if (!StarkUserInterface->isInteractive() || _actionMenu->isVisible() || _inventory->isVisible())
+		showHotspots(false);
+	if (_showHotspots)
+		drawMarkers();
+
+	if (_displayExit || _showHotspots) {
 		Common::Array<Common::Point> exitPositions = StarkGameInterface->listExitPositions();
 
 		for (uint i = 0; i < exitPositions.size(); ++i) {
@@ -267,6 +377,8 @@ void GameWindow::checkObjectAtPos(const Common::Point &pos, int16 selectedInvent
 }
 
 void GameWindow::reset() {
+	showHotspots(false);
+	_markers.clear();
 	_renderEntries.clear();
 	_objectUnderCursor = nullptr;
 	_objectRelativePosition.x = 0;

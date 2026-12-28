@@ -21,6 +21,8 @@
 
 #include "engines/stark/visual/prop.h"
 
+#include "engines/stark/scene.h"
+#include "engines/stark/services/services.h"
 #include "engines/stark/formats/biffmesh.h"
 #include "engines/stark/gfx/driver.h"
 #include "engines/stark/gfx/texture.h"
@@ -68,6 +70,22 @@ Math::Matrix4 VisualProp::getModelMatrix(const Math::Vector3d& position, float d
 	Math::Matrix4 modelTransform = _model->getTransform();
 
 	return posMatrix * rot1 * rot2 * modelTransform;
+}
+
+Common::Rect VisualProp::hotspotBounds(const Math::Vector3d &position, float direction) {
+	Math::Matrix4 model = getModelMatrix(position, direction);
+	const Math::Vector3d lo = _boundingBox.getMin(), hi = _boundingBox.getMax();
+	Common::Rect bounds;
+	for (int i = 0; i < 8; ++i) {
+		Math::Vector3d v(i & 1 ? hi.x() : lo.x(), i & 2 ? hi.y() : lo.y(), i & 4 ? hi.z() : lo.z());
+		model.transform(&v, true);
+		Common::Point p = StarkScene->convertPosition3DToGameScreenOriginal(v);
+		if (!i)
+			bounds = Common::Rect(p.x, p.y, p.x, p.y);
+		else
+			bounds.extend(p);
+	}
+	return bounds;
 }
 
 bool VisualProp::intersectRay(const Math::Ray &ray, const Math::Vector3d &position, float direction) {

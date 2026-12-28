@@ -32,6 +32,10 @@
 
 namespace Stark {
 
+namespace Gfx {
+class SurfaceRenderer;
+class Bitmap;
+} // namespace Gfx
 class ActionMenu;
 class InventoryWindow;
 
@@ -45,6 +49,12 @@ public:
 
 	/** Update when the screen resolution has changed */
 	void onScreenChanged();
+
+	void showHotspots(bool visible) {
+		if (!visible || !_showHotspots)
+			_markerAge = 100;
+		_showHotspots = visible;
+	}
 
 	/** Toggle the display of exit locations */
 	void toggleExitDisplay() { _displayExit = !_displayExit; }
@@ -69,6 +79,15 @@ protected:
 
 	VisualImageXMG *_exitArrow, *_exitArrowLeft, *_exitArrowRight;
 	int _exitLeftBoundary, _exitRightBoundary;
+
+	bool _showHotspots = false;
+	uint _markerAge = 100;
+	Common::Array<Common::Point> _markers;
+	Gfx::SurfaceRenderer *_markerRenderer;
+	Gfx::Bitmap *_markerBitmap;
+	bool markerHit(Gfx::RenderEntry *entry, int index, const Common::Point &p) const;
+	void collectMarkers();
+	void drawMarkers();
 
 	bool _displayExit;
 };

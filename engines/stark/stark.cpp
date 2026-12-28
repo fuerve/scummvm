@@ -181,6 +181,15 @@ void StarkEngine::mainLoop() {
 void StarkEngine::processEvents() {
 	Common::Event e;
 	while (g_system->getEventManager()->pollEvent(e)) {
+		// Process releases even while paused. Never leave the overlay latched on focus loss.
+		if (e.type == Common::EVENT_FOCUS_LOST ||
+			(e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && e.customType != kActionShowHotspots))
+			StarkUserInterface->showHotspots(false);
+		if ((e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START || e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END) && e.customType == kActionShowHotspots) {
+			StarkUserInterface->showHotspots(!isPaused() && e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START);
+			continue;
+		}
+
 		// Handle any buttons, keys and joystick operations
 
 		if (isPaused()) {

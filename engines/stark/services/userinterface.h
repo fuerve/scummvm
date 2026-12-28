@@ -192,6 +192,8 @@ public:
 	bool hasToggleSubtitleRequest() { return _shouldToggleSubtitle; }
 	void performToggleSubtitle();
 
+	void showHotspots(bool visible);
+
 	/** Perform an action after a keypress */
 	void handleActions(Common::CustomEventType customType);
 	void handleKeyPress(const Common::KeyState &keyState);

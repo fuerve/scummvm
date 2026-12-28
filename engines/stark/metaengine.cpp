@@ -271,6 +271,11 @@ Common::KeymapArray StarkMetaEngine::initKeymaps(const char *target) const {
 	gameKeyMap->addAction(act);
 
 	// I18N: A popup on screen shows shows the exits
+	act = new Action("SHOWTLJHOTSPOTS", _("Show interactive objects (hold)"));
+	act->setCustomEngineActionEvent(kActionShowHotspots);
+	act->addDefaultInputMapping("TAB");
+	gameKeyMap->addAction(act);
+
 	act = new Action("DISPLAYEXITS", _("Display all exits on current location"));
 	act->setCustomEngineActionEvent(kActionDisplayExits);
 	act->addDefaultInputMapping("x");
