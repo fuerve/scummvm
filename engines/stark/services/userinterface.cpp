@@ -26,11 +26,13 @@
 #include "engines/engine.h"
 
 #include "engines/stark/services/userinterface.h"
+#include "engines/stark/replay.h"
 
 #include "engines/stark/gfx/driver.h"
 
 #include "engines/stark/services/diary.h"
 #include "engines/stark/services/gameinterface.h"
+#include "engines/stark/services/dialogplayer.h"
 #include "engines/stark/services/global.h"
 #include "engines/stark/services/services.h"
 #include "engines/stark/services/staticprovider.h"
@@ -302,6 +304,10 @@ bool UserInterface::skipFMV() {
 }
 
 void UserInterface::render() {
+	if (isInGameScreen() && (replay().clean || replay().panel != Replay::kClosed)) {
+		_gameScreen->getGameWindow()->render();
+		return;
+	}
 	_currentScreen->render();
 
 	if (_modalDialog->isVisible()) {
@@ -437,6 +443,10 @@ void UserInterface::doQueuedScreenChange() {
 		_fmvScreen->play(_shouldPlayFmv);
 		_shouldPlayFmv.clear();
 	}
+}
+
+bool UserInterface::canExplore() const {
+	return isInGameScreen() && isInteractive() && !_modalDialog->isVisible() && !isInventoryOpen() && !_gameScreen->getGameWindow()->actionMenuVisible() && !StarkDialogPlayer->isRunning();
 }
 
 void UserInterface::showHotspots(bool visible) {

@@ -25,6 +25,7 @@
 #include "engines/stark/gfx/faderenderer.h"
 #include "engines/stark/gfx/renderentry.h"
 #include "engines/stark/ui/window.h"
+#include "engines/stark/replay.h"
 
 #include "common/scummsys.h"
 #include "common/rect.h"
@@ -36,6 +37,7 @@ namespace Gfx {
 class SurfaceRenderer;
 class Bitmap;
 } // namespace Gfx
+class VisualText;
 class ActionMenu;
 class InventoryWindow;
 
@@ -43,6 +45,8 @@ class GameWindow : public Window {
 public:
 	GameWindow(Gfx::Driver *gfx, Cursor *cursor, ActionMenu *actionMenu, InventoryWindow *inventory);
 	virtual ~GameWindow();
+
+	bool actionMenuVisible() const;
 
 	/** Clear the location dependent state */
 	void reset();
@@ -82,10 +86,20 @@ protected:
 
 	bool _showHotspots = false;
 	uint _markerAge = 100;
-	Common::Array<Common::Point> _markers;
+	struct Marker {
+		Common::Point p;
+		Common::String name;
+		int color;
+	};
+	Common::Array<Marker> _markers;
+	Common::Array<VisualText *> _labels;
+	// The second column holds option values and the shared notice widget.
+	VisualText *_rows[2 * Replay::kPanelRows];
+	void drawPanel();
 	Gfx::SurfaceRenderer *_markerRenderer;
-	Gfx::Bitmap *_markerBitmap;
+	Gfx::Bitmap *_markerBitmap[3][5];
 	bool markerHit(Gfx::RenderEntry *entry, int index, const Common::Point &p) const;
+	bool findMarkerPosition(Gfx::RenderEntry *entry, uint index, const Common::Rect &region, Common::Point &position) const;
 	void collectMarkers();
 	void drawMarkers();
 

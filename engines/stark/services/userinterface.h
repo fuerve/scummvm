@@ -192,6 +192,7 @@ public:
 	bool hasToggleSubtitleRequest() { return _shouldToggleSubtitle; }
 	void performToggleSubtitle();
 
+	bool canExplore() const;
 	void showHotspots(bool visible);
 
 	/** Perform an action after a keypress */

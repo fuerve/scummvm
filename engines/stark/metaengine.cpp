@@ -343,6 +343,10 @@ Common::KeymapArray StarkMetaEngine::initKeymaps(const char *target) const {
 	act->addDefaultInputMapping("JOY_BACK");
 	gameKeyMap->addAction(act);
 
+	act = new Action("TLJOPTIONS", _("Journey settings"));
+	act->setCustomEngineActionEvent(kActionOptions);
+	act->addDefaultInputMapping("h");
+	gameKeyMap->addAction(act);
 
 	KeymapArray keymaps(2);
 	keymaps[0] = engineKeyMap;

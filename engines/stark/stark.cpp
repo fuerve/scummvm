@@ -25,6 +25,7 @@
 #include "engines/stark/debug.h"
 #include "engines/stark/resources/level.h"
 #include "engines/stark/resources/location.h"
+#include "engines/stark/resources/sound.h"
 #include "engines/stark/savemetadata.h"
 #include "engines/stark/scene.h"
 #include "engines/stark/services/userinterface.h"
@@ -93,6 +94,7 @@ StarkEngine::~StarkEngine() {
 }
 
 Common::Error StarkEngine::run() {
+	replay().setup();
 	setDebugger(new Console());
 	_frameLimiter = new Graphics::FrameLimiter(_system, ConfMan.getInt("engine_speed"));
 
@@ -147,6 +149,9 @@ Common::Error StarkEngine::run() {
 
 	// Start running
 	mainLoop();
+	closePanel();
+	if (_gamePauseToken.isActive())
+		_gamePauseToken.clear();
 
 	services.staticProvider->shutdown();
 	services.resourceProvider->shutdown();
@@ -170,6 +175,7 @@ void StarkEngine::mainLoop() {
 
 		StarkUserInterface->doQueuedScreenChange();
 
+		updateReplay();
 		updateDisplayScene();
 
 		// Swap buffers
@@ -181,20 +187,47 @@ void StarkEngine::mainLoop() {
 void StarkEngine::processEvents() {
 	Common::Event e;
 	while (g_system->getEventManager()->pollEvent(e)) {
-		// Process releases even while paused. Never leave the overlay latched on focus loss.
-		if (e.type == Common::EVENT_FOCUS_LOST ||
-			(e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && e.customType != kActionShowHotspots))
+		Replay &r = replay();
+		const bool start = e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START;
+		const bool end = e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END;
+		if (e.type == Common::EVENT_FOCUS_LOST) {
+			r.clearHeld();
+			r.pending = -1;
 			StarkUserInterface->showHotspots(false);
-		if ((e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START || e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END) && e.customType == kActionShowHotspots) {
-			StarkUserInterface->showHotspots(!isPaused() && e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START);
 			continue;
+		}
+		if (r.panel != Replay::kClosed && e.type != Common::EVENT_SCREEN_CHANGED) {
+			if (e.type == Common::EVENT_KEYDOWN && !e.kbdRepeat)
+				panelKey(e.kbd);
+			if (start && e.customType == kActionSkip)
+				closePanel();
+			if (StarkResourceProvider->hasLocationChangeRequest())
+				return;
+			continue;
+		}
+		if (start && e.customType != kActionShowHotspots && e.customType != kActionSaveScreenshot)
+			StarkUserInterface->showHotspots(false);
+		if ((start || end) && e.customType == kActionShowHotspots) {
+			StarkUserInterface->showHotspots(!isPaused() && start);
+			continue;
+		}
+		if (!isPaused() && StarkUserInterface->canExplore() && !StarkResourceProvider->hasLocationChangeRequest()) {
+			if (start && !e.kbdRepeat) {
+				switch (e.customType) {
+				case kActionOptions:
+					openPanel(Replay::kOptions);
+					continue;
+				default:
+					break;
+				}
+			}
 		}
 
 		// Handle any buttons, keys and joystick operations
 
 		if (isPaused()) {
 			// Only pressing key P to resume the game is allowed when the game is paused
-			if (e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && e.customType == kActionPause) {
+			if (_gamePauseToken.isActive() && e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && e.customType == kActionPause) {
 				_gamePauseToken.clear();
 			}
 			continue;
@@ -265,7 +298,8 @@ void StarkEngine::updateDisplayScene() {
 
 	// Render the current scene
 	// Update the UI state before displaying the scene
-	StarkUserInterface->onGameLoop();
+	if (replay().panel == Replay::kClosed && !replay().clean)
+		StarkUserInterface->onGameLoop();
 
 	// Tell the UI to render, and update implicitly, if this leads to new mouse-over events.
 	StarkUserInterface->render();
@@ -391,6 +425,8 @@ Common::Error StarkEngine::loadGameState(int slot) {
 		return metadataErrorCode;
 	}
 
+	replay().elapsed = 0;
+	replay().clearHeld();
 	// Reset the UI
 	StarkUserInterface->skipFMV();
 	StarkUserInterface->clearLocationDependentState();

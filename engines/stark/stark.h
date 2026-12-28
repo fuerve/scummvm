@@ -26,6 +26,7 @@
 #include "common/events.h"
 #include "common/str-array.h"
 #include "stark/detection.h"
+#include "stark/replay.h"
 
 struct ADGameDescription;
 
@@ -85,7 +86,8 @@ enum STARKAction {
 	kActionPrevDialogue,
 	kActionNextDialogue,
 	kActionSelectDialogue,
-	kActionSkip
+	kActionSkip,
+	kActionOptions,
 };
 
 class StarkEngine : public Engine {
@@ -123,6 +125,12 @@ private:
 	static void checkRecommendedDatafiles();
 
 	Graphics::FrameLimiter *_frameLimiter;
+	PauseToken _panelPause;
+	bool _shortcutsWereEnabled = true;
+	void updateReplay();
+	void openPanel(Replay::Panel mode);
+	void closePanel();
+	void panelKey(const Common::KeyState &key);
 	PauseToken _gamePauseToken;
 
 	const ADGameDescription *_gameDescription;

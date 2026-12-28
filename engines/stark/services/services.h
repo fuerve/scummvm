@@ -22,6 +22,7 @@
 #ifndef STARK_SERVICES_SERVICES_H
 #define STARK_SERVICES_SERVICES_H
 
+#include "engines/stark/replay.h"
 #include "common/singleton.h"
 #include "common/scummsys.h"
 
@@ -90,6 +91,7 @@ public:
 	GameChapter *gameChapter;
 	GameMessage *gameMessage;
 	StateProvider *stateProvider;
+	Replay replayState;
 };
 
 /** Shortcuts for accessing the services. */
