@@ -89,6 +89,7 @@ enum STARKAction {
 	kActionSkip,
 	kActionRepeatLine,
 	kActionOptions,
+	kActionHistory,
 	kActionSearch,
 	kActionClean,
 	kActionSpeedUp,

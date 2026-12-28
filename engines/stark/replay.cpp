@@ -113,6 +113,25 @@ void Replay::refresh() {
 			rows[5] = matches[page];
 		else
 			rows[5] = "No matching lines in the conversation log.";
+	} else if (panel == kHistory) {
+		rows[0] = "LOAD HISTORY     /     Select a key twice to load     Esc cancels";
+		for (int i = 0; i < kSlotCount; ++i) {
+			const int slot = Replay::kFirstSlot + i;
+			Common::String file = StarkEngine::formatSaveName(ConfMan.getActiveDomainName().c_str(), slot);
+			auto *save = g_system->getSavefileManager()->openForLoading(file);
+			Common::String info = "Empty";
+			if (save) {
+				StateReadStream in(save);
+				SaveMetadata md;
+				if (md.read(&in, file) == Common::kNoError)
+					info = Common::String::format("%04d-%02d-%02d    %02d:%02d:%02d     /     %u min played",
+												  md.saveYear, md.saveMonth, md.saveDay, md.saveHour, md.saveMinute, md.saveSecond, md.totalPlayTime / 60000);
+				else
+					info = "Unreadable";
+			}
+			rows[i + 1] = Common::String::format("%s %c    %s     %s", pending == slot ? ">" : " ", toupper(kHistoryKeys[i]), i < kQuickSlots ? "Quick" : "Auto", info.c_str());
+		}
+		rows[kPanelRows - 1] = pending >= 0 ? "Press the same key again to replace current progress." : "Separate from your original numbered saves.";
 	}
 }
 
@@ -153,10 +172,13 @@ void StarkEngine::openPanel(Replay::Panel mode) {
 
 void StarkEngine::panelKey(const Common::KeyState &key) {
 	Replay &r = replay();
-	if (key.keycode == Common::KEYCODE_ESCAPE || (r.panel == Replay::kOptions && key.keycode == Common::KEYCODE_h)) {
+	if (key.keycode == Common::KEYCODE_ESCAPE ||
+		(r.panel == Replay::kOptions && key.keycode == Common::KEYCODE_h) ||
+		(r.panel == Replay::kHistory && key.keycode == Common::KEYCODE_j)) {
 		closePanel();
 		return;
 	}
+
 	if (r.panel == Replay::kSearch) {
 		if (key.keycode == Common::KEYCODE_LEFT || key.keycode == Common::KEYCODE_RIGHT) {
 			if (!r.matches.empty()) {
@@ -175,13 +197,20 @@ void StarkEngine::panelKey(const Common::KeyState &key) {
 	}
 	if (key.ascii < 32 || key.ascii > 126)
 		return;
-	const char *keys = kOptionKeys;
+	const char *keys = r.panel == Replay::kOptions ? kOptionKeys : kHistoryKeys;
 	const char *found = strchr(keys, tolower(key.ascii));
 	if (!found)
 		return;
 	const int i = found - keys;
 	if (r.panel == Replay::kOptions)
 		r.option(i);
+	else if (r.pending != Replay::kFirstSlot + i) {
+		r.pending = Replay::kFirstSlot + i;
+		r.refresh();
+	} else {
+		closePanel();
+		restoreReplay(Replay::kFirstSlot + i);
+	}
 }
 
 void StarkEngine::restoreReplay(int slot) {

@@ -250,6 +250,9 @@ void StarkEngine::processEvents() {
 				case kActionOptions:
 					openPanel(Replay::kOptions);
 					continue;
+				case kActionHistory:
+					openPanel(Replay::kHistory);
+					continue;
 				case kActionSearch:
 					openPanel(Replay::kSearch);
 					continue;
