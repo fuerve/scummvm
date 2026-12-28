@@ -61,7 +61,7 @@ public:
 	uint getTargetWidth() { return _targetWidth; }
 	uint getTargetHeight() { return _targetHeight; }
 
-	void render(const Common::Point &position);
+	void render(const Common::Point &position, uint percent = 100);
 	void reset();
 
 private:
