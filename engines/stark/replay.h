@@ -50,6 +50,7 @@ struct Replay {
 		kLabels,
 		kColors,
 		kSize,
+		kInventoryHints,
 		kOpacity,
 		kCount
 	};

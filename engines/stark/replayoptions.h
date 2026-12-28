@@ -38,6 +38,7 @@ static const ReplaySetting kSettings[] = {
 	{"labels", _s("Object names"), 0, 2, {_s("Off"), _s("On")}},
 	{"colors", _s("Marker colors"), 0, 3, {_s("Gold"), _s("By action"), _s("Ice blue")}},
 	{"size", _s("Marker size"), 1, 3, {_s("Small"), _s("Normal"), _s("Large")}},
+	{"hints", _s("Show item hints"), 0, 2, {_s("Off"), _s("On")}},
 	{"opacity", _s("Marker opacity"), 0, 3, {_s("100%"), _s("80%"), _s("60%")}},
 };
 static_assert(ARRAYSIZE(kSettings) == Replay::kCount, "Setting count");

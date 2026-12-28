@@ -157,6 +157,10 @@ bool GameWindow::findMarkerPosition(Gfx::RenderEntry *entry, uint index, const C
 
 static MarkerColor markerColor(Resources::PATTable *table, int selected) {
 	const Replay &state = replay();
+	if (state.value[Replay::kInventoryHints] && selected >= 0 &&
+		table->getDefaultAction() == -1 && table->canPerformAction(selected))
+		return kCoral;
+
 	const int palette = state.value[Replay::kColors];
 	if (palette == 2)
 		return kCyan;
