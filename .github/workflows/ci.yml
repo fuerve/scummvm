@@ -170,7 +170,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Install packages
         if: ${{ matrix.brewPackages }}
-        run: brew install ${{ matrix.brewPackages }}
+        run: |
+          # The Intel runner ships conflicting Python framework and Homebrew links.
+          brew install --overwrite python@3.15
+          brew install ${{ matrix.brewPackages }}
       - name: Download libraries
         if: ${{ matrix.packagesUrl }}
         run: |
@@ -190,6 +193,7 @@ jobs:
       - name: Build cache
         uses: hendrikmuhs/ccache-action@v1.2
         with:
+          install: binary
           key: ${{ matrix.platform }}
           max-size: 1G
           create-symlink: true
