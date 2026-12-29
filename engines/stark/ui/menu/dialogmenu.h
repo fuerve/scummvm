@@ -40,6 +40,7 @@ public:
 
 	// StaticLocationScreen API
 	void open() override;
+	void handleMouseWheel(bool up) override;
 	void close() override;
 	void onScreenChanged() override;
 

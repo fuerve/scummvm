@@ -69,6 +69,7 @@ public:
 	virtual void onScreenChanged() {}
 
 	virtual void handleMouseMove() = 0;
+	virtual void handleMouseWheel(bool up) {}
 	virtual void handleClick() = 0;
 	virtual void handleRightClick() = 0;
 	virtual void handleDoubleClick() = 0;

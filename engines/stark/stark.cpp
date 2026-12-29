@@ -248,13 +248,14 @@ void StarkEngine::processEvents() {
 			StarkUserInterface->showHotspots(!isPaused() && start);
 			continue;
 		}
+		if (e.type == Common::EVENT_WHEELUP || e.type == Common::EVENT_WHEELDOWN) {
+			if (!isPaused() && !StarkResourceProvider->hasLocationChangeRequest())
+				StarkUserInterface->handleMouseWheel(e.type == Common::EVENT_WHEELUP);
+			continue;
+		}
 		if (!isPaused() && StarkUserInterface->canExplore() && !StarkResourceProvider->hasLocationChangeRequest()) {
 			if (e.type == Common::EVENT_KEYDOWN || e.type == Common::EVENT_KEYUP)
 				r.shift = (e.kbd.flags & Common::KBD_SHIFT) != 0;
-			if (r.value[Replay::kWheel] && (e.type == Common::EVENT_WHEELUP || e.type == Common::EVENT_WHEELDOWN)) {
-				StarkUserInterface->handleActions(e.type == Common::EVENT_WHEELUP ? kActionCycleBackInventory : kActionCycleForwardInventory);
-				continue;
-			}
 			if (start && !e.kbdRepeat) {
 				if (e.customType != kActionQuickLoad)
 					r.pending = -1;

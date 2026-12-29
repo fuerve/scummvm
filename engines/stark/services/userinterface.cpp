@@ -149,6 +149,23 @@ void UserInterface::handleMouseMove(const Common::Point &pos) {
 	_cursor->setMousePosition(pos);
 }
 
+void UserInterface::handleMouseWheel(bool up) {
+	if (_modalDialog->isVisible() || !_currentScreen)
+		return;
+
+	if (!isInGameScreen()) {
+		_currentScreen->handleMouseWheel(up);
+	} else if (_gameScreen->getGameWindow()->actionMenuVisible()) {
+		return;
+	} else if (isInventoryOpen()) {
+		handleActions(up ? kActionInventoryScrollUp : kActionInventoryScrollDown);
+	} else if (StarkDialogPlayer->isRunning()) {
+		handleActions(up ? kActionDialogueScrollUp : kActionDialogueScrollDown);
+	} else if (replay().value[Replay::kWheel] && canExplore()) {
+		handleActions(up ? kActionCycleBackInventory : kActionCycleForwardInventory);
+	}
+}
+
 void UserInterface::handleMouseUp() {
 	// Only the settings menu needs to handle this event
 	// TODO: Clean this up

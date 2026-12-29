@@ -273,7 +273,8 @@ void DialogPanel::reset() {
 }
 
 void DialogPanel::scrollUp() {
-	if (!_scrollUpArrowVisible) return;
+	if (_options.empty() || !_scrollUpArrowVisible)
+		return;
 
 	_lastVisibleOption = _firstVisibleOption;
 	updateFirstVisibleOption();
@@ -284,7 +285,8 @@ void DialogPanel::scrollUp() {
 }
 
 void DialogPanel::scrollDown() {
-	if (!_scrollDownArrowVisible) return;
+	if (_options.empty() || !_scrollDownArrowVisible)
+		return;
 
 	_firstVisibleOption = _lastVisibleOption;
 	updateLastVisibleOption();

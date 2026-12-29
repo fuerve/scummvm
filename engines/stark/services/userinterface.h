@@ -83,6 +83,7 @@ public:
 
 	void render();
 	void handleMouseMove(const Common::Point &pos);
+	void handleMouseWheel(bool up);
 	void handleMouseUp();
 	void handleClick();
 	void handleRightClick();

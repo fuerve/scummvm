@@ -48,6 +48,14 @@ DialogScreen::~DialogScreen() {
 	freeResources();
 }
 
+void DialogScreen::handleMouseWheel(bool up) {
+	uint index = up ? kWidgetIndexBack : kWidgetIndexNext;
+	if (_widgets[kWidgetIndex]->isVisible())
+		index = up ? kWidgetLogBack : kWidgetLogNext;
+	if (_widgets[index]->isVisible())
+		_widgets[index]->onClick();
+}
+
 void DialogScreen::open() {
 	StaticLocationScreen::open();
 
