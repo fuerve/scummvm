@@ -1,3 +1,25 @@
+# The Longest Journey Enhanced
+
+An unofficial ScummVM build for replaying **The Longest Journey** on Windows x64. Hold **Tab** to reveal hotspots, turn pages with the wheel, and right-click to go back. Press **H** to customize movement, labels, and other replay options.
+
+## Play on Windows
+
+1. Install your own copy of the original game from [GOG](https://www.gog.com/en/game/the_longest_journey) or [Steam](https://store.steampowered.com/app/6310/The_Longest_Journey/). The two Dreamfall games use different engines.
+2. Open [this fork’s releases](https://github.com/fuerve/scummvm/releases), expand **Assets**, and download **TLJ-Enhanced-Windows-x64.zip**. If there’s no Windows ZIP yet, the first prerelease is pending. The source archives require compilation.
+3. **Extract All** to a permanent folder separate from the game. Run **Play TLJ.exe**. If prompted, choose the folder containing `chapters.ini` and `x.xarc`. Hold **Shift** at launch to choose again.
+
+The ZIP includes ScummVM. HD mods are optional. Saves live in `%LOCALAPPDATA%\TLJ Enhanced\Saves`. Back them up before switching builds.
+
+**[Quick Start, HD mods and troubleshooting](https://github.com/fuerve/scummvm/wiki/Quick-Start)** · [Controls](https://github.com/fuerve/scummvm/wiki/TLJ-Enhanced)
+
+## Build or distribute your own copy
+
+Start with the [Windows build and deployment guide](https://github.com/fuerve/scummvm/wiki/Developer-Guide). It covers selecting a revision, installing MSYS2 UCRT64, testing with isolated saves, producing the Windows ZIP, and configuring releases on another fork.
+
+The [launcher and packaging script](dists/tlj-enhanced/) and [Windows release workflow](.github/workflows/tlj-enhanced.yml) are maintained in this fork. The original ScummVM instructions below cover the general project. For these replay features, use the build linked above.
+
+---
+
 # [ScummVM README](https://www.scummvm.org/) · [![Translation status](https://translations.scummvm.org/widgets/scummvm/-/scummvm/svg-badge.svg)](https://translations.scummvm.org/engage/scummvm/?utm_source=widget) [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md#pull-requests)
 
 ## About ScummVM
