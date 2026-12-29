@@ -57,7 +57,17 @@ jobs:
           path: release
       - env:
           GH_TOKEN: ${{ github.token }}
+          RELEASE_NOTES: |
+            Download **TLJ-Enhanced-Windows-x64.zip** under Assets, extract it and run **Play TLJ.exe**. Requires your own copy of The Longest Journey.
+
+            ### Optional HD downloads
+            - **[TLJ HD](https://tljhd.github.io/#download)** — Choose **Main Mod** for backgrounds and menus. The **FMV Pack** upgrades cutscenes separately.
+            - **[HD Characters](https://www.moddb.com/mods/hd-characters/downloads)** — Choose **HDCharacters** for sharper character textures.
+
+            [Install the mods](https://github.com/fuerve/scummvm/wiki/Quick-Start#hd-mods) in the original game folder. Both mods are separate downloads.
+
+            [Quick Start](https://github.com/fuerve/scummvm/wiki/Quick-Start) · [Controls](https://github.com/fuerve/scummvm/wiki/TLJ-Enhanced) · Unofficial ScummVM build with matching source attached.
         run: |
           gh release create tlj-v1.0.0-rc.1 release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title 'TLJ Enhanced 1.0.0 RC 1 for Windows' \
-            --notes 'Download TLJ-Enhanced-Windows-x64.zip and extract it, then run Play TLJ.exe. Requires your own copy of The Longest Journey. [Quick Start](https://github.com/fuerve/scummvm/wiki/Quick-Start) · [Controls](https://github.com/fuerve/scummvm/wiki/TLJ-Enhanced). Unofficial ScummVM build. Matching source is attached.'
+            --notes "$RELEASE_NOTES"
