@@ -48,6 +48,13 @@ DialogScreen::~DialogScreen() {
 	freeResources();
 }
 
+void DialogScreen::handleRightClick() {
+	if (_widgets[kWidgetIndex]->isVisible())
+		backIndexHandler();
+	else
+		backHandler();
+}
+
 void DialogScreen::handleMouseWheel(bool up) {
 	uint index = up ? kWidgetIndexBack : kWidgetIndexNext;
 	if (_widgets[kWidgetIndex]->isVisible())
