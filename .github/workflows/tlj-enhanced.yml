@@ -1,0 +1,63 @@
+name: TLJ Enhanced for Windows
+on:
+  push:
+    branches: [master, tlj-enhanced]
+    paths:
+      - 'dists/tlj-enhanced/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'fuerve/scummvm'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            make diffutils git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-SDL2
+            mingw-w64-ucrt-x86_64-libpng
+            mingw-w64-ucrt-x86_64-freetype
+            mingw-w64-ucrt-x86_64-libvorbis
+            mingw-w64-ucrt-x86_64-libmad
+            mingw-w64-ucrt-x86_64-libjpeg-turbo
+            mingw-w64-ucrt-x86_64-pkgconf
+      - shell: msys2 {0}
+        run: |
+          set -e
+          CXXFLAGS="-O1" ./configure --disable-all-engines --enable-engine=stark --disable-detection-full --disable-debug --enable-release-mode --disable-mt32emu --disable-cloud --disable-taskbar --disable-nasm --disable-sdlnet
+          make -j4 scummvm.exe
+          echo "UCRT_BIN=$(cygpath -m /ucrt64/bin)" >> "$GITHUB_ENV"
+      - run: ./dists/tlj-enhanced/package.ps1 -Bin $env:UCRT_BIN
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TLJ-Enhanced
+          path: release-tlj/*
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: TLJ-Enhanced
+          path: release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create tlj-v1.0.0-rc.1 release/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title 'TLJ Enhanced 1.0.0 RC 1 for Windows' \
+            --notes 'Download TLJ-Enhanced-Windows-x64.zip and extract it, then run Play TLJ.exe. Requires your own copy of The Longest Journey. [Quick Start](https://github.com/fuerve/scummvm/wiki/Quick-Start) · [Controls](https://github.com/fuerve/scummvm/wiki/TLJ-Enhanced). Unofficial ScummVM build. Matching source is attached.'
