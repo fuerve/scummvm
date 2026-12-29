@@ -2,15 +2,26 @@
 
 An unofficial ScummVM build for replaying **The Longest Journey** on Windows x64. Hold **Tab** to reveal hotspots, turn pages with the wheel, and right-click to go back. Press **H** to customize movement, labels, and other replay options.
 
+**[Download the Windows player](https://github.com/fuerve/scummvm/releases)** · [HD downloads](#optional-hd-downloads) · [Controls](https://github.com/fuerve/scummvm/wiki/TLJ-Enhanced)
+
 ## Play on Windows
 
 1. Install your own copy of the original game from [GOG](https://www.gog.com/en/game/the_longest_journey) or [Steam](https://store.steampowered.com/app/6310/The_Longest_Journey/). The two Dreamfall games use different engines.
 2. Open [this fork’s releases](https://github.com/fuerve/scummvm/releases), expand **Assets**, and download **TLJ-Enhanced-Windows-x64.zip**. If there’s no Windows ZIP yet, the first prerelease is pending. The source archives require compilation.
 3. **Extract All** to a permanent folder separate from the game. Run **Play TLJ.exe**. If prompted, choose the folder containing `chapters.ini` and `x.xarc`. Hold **Shift** at launch to choose again.
 
-The ZIP includes ScummVM. HD mods are optional. Saves live in `%LOCALAPPDATA%\TLJ Enhanced\Saves`. Back them up before switching builds.
+The ZIP includes ScummVM. Saves live in `%LOCALAPPDATA%\TLJ Enhanced\Saves`. Back them up before switching builds.
 
-**[Quick Start, HD mods and troubleshooting](https://github.com/fuerve/scummvm/wiki/Quick-Start)** · [Controls](https://github.com/fuerve/scummvm/wiki/TLJ-Enhanced)
+[Quick Start and troubleshooting](https://github.com/fuerve/scummvm/wiki/Quick-Start)
+
+## Optional HD downloads
+
+| Download | What to choose |
+|---|---|
+| **[TLJ HD](https://tljhd.github.io/#download)** | **Main Mod** for backgrounds and menus. Add the separate **FMV Pack** for upscaled cutscenes. |
+| **[HD Characters](https://www.moddb.com/mods/hd-characters/downloads)** | **HDCharacters** for sharper character textures. |
+
+[Follow the folder guide](https://github.com/fuerve/scummvm/wiki/Quick-Start#hd-mods) to install these downloads alongside the original game’s `chapters.ini`. The player loads mods automatically. You can also play with the original artwork.
 
 ## Build or distribute your own copy
 

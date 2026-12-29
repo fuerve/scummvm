@@ -7,9 +7,19 @@ An unofficial ScummVM build for The Longest Journey.
    and x.xarc. You can create a desktop shortcut on first launch.
    Hold Shift when starting Play TLJ.exe to choose another installation.
 
+OPTIONAL HD DOWNLOADS
+TLJ HD (Main Mod for backgrounds and menus, FMV Pack for cutscenes)
+https://tljhd.github.io/#download
+HD Characters (choose HDCharacters for sharper character textures)
+https://www.moddb.com/mods/hd-characters/downloads
+
+Close the game. Install these separately in the original game folder
+containing chapters.ini. Check the folder layout before launching.
+https://github.com/fuerve/scummvm/wiki/Quick-Start#hd-mods
+
 Start windowed. Alt+Enter switches fullscreen. Hold Tab to show hotspots.
 Press H for Journey Settings. Scroll to turn pages and right-click to go back.
-For optional HD mods, save imports and help, see
+For save imports and help, see
 https://github.com/fuerve/scummvm/wiki/Quick-Start
 Controls: https://github.com/fuerve/scummvm/wiki/TLJ-Enhanced
 
