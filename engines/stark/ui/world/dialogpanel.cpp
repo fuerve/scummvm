@@ -20,6 +20,7 @@
  */
 
 #include "engines/stark/ui/world/dialogpanel.h"
+#include "engines/stark/replay.h"
 #include "engines/stark/gfx/driver.h"
 #include "engines/stark/resources/speech.h"
 #include "engines/stark/services/services.h"
@@ -151,7 +152,7 @@ void DialogPanel::onRender() {
 
 		// Draw subtitle if available
 		if (_subtitleVisual && StarkSettings->getBoolSetting(Settings::kSubtitle)) {
-			_subtitleVisual->render(Common::Point(_optionsLeft, _optionsTop));
+			_subtitleVisual->render(Common::Point(_optionsLeft, _optionsTop), _largeSubtitle ? 125 : 100);
 		}
 	}
 }
@@ -167,8 +168,20 @@ void DialogPanel::updateSubtitleVisual() {
 	_subtitleVisual->setText(_currentSpeech->getPhrase());
 	_subtitleVisual->setAlign(Graphics::TextAlign::kTextAlignStart);
 	_subtitleVisual->setColor(color);
-	_subtitleVisual->setFont(FontProvider::kBigFont);
-	_subtitleVisual->setTargetWidth(600);
+	_subtitleVisual->setFont(replay().value[Replay::kCaptions] == 1 ? FontProvider::kSmallFont : FontProvider::kBigFont);
+	if (replay().value[Replay::kContrast]) {
+		_subtitleVisual->setColor(Gfx::Color(255, 255, 255));
+		_subtitleVisual->setBackgroundColor(Gfx::Color(0, 0, 0, 245));
+	}
+	_largeSubtitle = replay().value[Replay::kCaptions] == 2;
+	_subtitleVisual->setTargetWidth(_largeSubtitle ? 480 : 600);
+	if (_largeSubtitle) {
+		const int h = _subtitleVisual->getRect().height();
+		if (h <= 0 || h * 5 / 4 > Gfx::Driver::kBottomBorderHeight - 6) {
+			_largeSubtitle = false;
+			_subtitleVisual->setTargetWidth(600);
+		}
+	}
 }
 
 void DialogPanel::updateDialogOptions() {
@@ -260,7 +273,8 @@ void DialogPanel::reset() {
 }
 
 void DialogPanel::scrollUp() {
-	if (!_scrollUpArrowVisible) return;
+	if (_options.empty() || !_scrollUpArrowVisible)
+		return;
 
 	_lastVisibleOption = _firstVisibleOption;
 	updateFirstVisibleOption();
@@ -271,7 +285,8 @@ void DialogPanel::scrollUp() {
 }
 
 void DialogPanel::scrollDown() {
-	if (!_scrollDownArrowVisible) return;
+	if (_options.empty() || !_scrollDownArrowVisible)
+		return;
 
 	_firstVisibleOption = _lastVisibleOption;
 	updateLastVisibleOption();

@@ -20,6 +20,7 @@
  */
 
 #include "engines/stark/movement/walk.h"
+#include "engines/stark/replay.h"
 
 #include "engines/stark/movement/shortestpath.h"
 #include "engines/stark/movement/stringpullingpath.h"
@@ -130,9 +131,22 @@ bool Walk::isItemAlreadyAvoided(Resources::FloorPositionedItem *item) const {
 	return Common::find(_avoidedItems.begin(), _avoidedItems.end(), item) != _avoidedItems.end();
 }
 
+static constexpr bool wantsRun(int mode, bool shift) {
+	return mode == 2 ? !shift : mode == 1 && shift;
+}
+
+static_assert(wantsRun(2, false) && !wantsRun(2, true), "Run by default");
+static_assert(!wantsRun(1, false) && wantsRun(1, true), "Run with Shift");
+static_assert(!wantsRun(0, false) && !wantsRun(0, true), "Original movement");
+
 void Walk::onGameLoop() {
 	Resources::ItemVisual *interactiveItem = StarkGlobal->getCurrent()->getInteractive();
 
+	const bool run = _item == interactiveItem && replay().exploring && wantsRun(replay().value[Replay::kRunning], replay().shift);
+	if (run != _shiftRun) {
+		_shiftRun = run;
+		changeItemAnim();
+	}
 	if (_item != interactiveItem) {
 		// NPCs have a simple collision handling strategy.
 		// They stop when they collide with other items,
@@ -469,6 +483,8 @@ float Walk::computeDistancePerGameLoop() const {
 	Resources::Anim *anim = _item->getAnim();
 	float distancePerGameloop = anim->getMovementSpeed() * StarkGlobal->getMillisecondsPerGameloop() / 1000.f;
 
+	if (replay().exploring && _item == StarkGlobal->getCurrent()->getInteractive())
+		distancePerGameloop *= 1.f + 0.25f * replay().value[Replay::kSpeed];
 	return distancePerGameloop;
 }
 
@@ -496,7 +512,7 @@ void Walk::changeItemAnim() {
 		_item->setAnimActivity(Resources::Anim::kActorActivityIdle);
 	} else if (_turnDirection != kTurnNone) {
 		_item->setAnimActivity(Resources::Anim::kActorActivityIdle);
-	} else if (_running) {
+	} else if (_running || _shiftRun) {
 		_item->setAnimActivity(Resources::Anim::kActorActivityRun);
 	} else {
 		_item->setAnimActivity(Resources::Anim::kActorActivityWalk);

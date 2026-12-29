@@ -26,6 +26,7 @@
 #include "common/events.h"
 #include "common/str-array.h"
 #include "stark/detection.h"
+#include "stark/replay.h"
 
 struct ADGameDescription;
 
@@ -74,6 +75,7 @@ enum STARKAction {
 	kActionCycleBackInventory,
 	kActionCycleForwardInventory,
 	kActionInventory,
+	kActionShowHotspots,
 	kActionDisplayExits,
 	kActionExitGame,
 	kActionPause,
@@ -84,9 +86,16 @@ enum STARKAction {
 	kActionPrevDialogue,
 	kActionNextDialogue,
 	kActionSelectDialogue,
-	kActionSkip
+	kActionSkip,
+	kActionRepeatLine,
+	kActionOptions,
+	kActionHistory,
+	kActionSearch,
+	kActionClean,
+	kActionSpeedUp,
+	kActionQuickSave,
+	kActionQuickLoad,
 };
-
 
 class StarkEngine : public Engine {
 public:
@@ -108,6 +117,7 @@ protected:
 	// Engine APIs
 	Common::Error run() override;
 	bool hasFeature(EngineFeature f) const override;
+	void applyGameSettings() override;
 	bool canLoadGameStateCurrently(Common::U32String *msg = nullptr) override;
 	bool canSaveGameStateCurrently(Common::U32String *msg = nullptr) override;
 	Common::Error loadGameState(int slot) override;
@@ -123,6 +133,14 @@ private:
 	static void checkRecommendedDatafiles();
 
 	Graphics::FrameLimiter *_frameLimiter;
+	PauseToken _panelPause, _focusPause;
+	bool _shortcutsWereEnabled = true;
+	void updateReplay();
+	void saveReplay(bool quick);
+	void restoreReplay(int slot);
+	void openPanel(Replay::Panel mode);
+	void closePanel();
+	void panelKey(const Common::KeyState &key);
 	PauseToken _gamePauseToken;
 
 	const ADGameDescription *_gameDescription;

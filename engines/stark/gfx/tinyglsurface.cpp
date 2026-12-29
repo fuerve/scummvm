@@ -68,6 +68,8 @@ void TinyGLSurfaceRenderer::render(const Bitmap *bitmap, const Common::Point &de
 	}
 
 	transform.sourceRectangle(0, 0, blitImageWidth, blitImageHeight);
+	if ((width != bitmap->width() || height != bitmap->height()) && (_noScalingOverride || (bitmap->width() == 56 && bitmap->height() == 56 && width <= 18 && height <= 18)))
+		transform.scale(MAX(1, (int)(viewport.getX() * sizeWH.getX())), MAX(1, (int)(viewport.getY() * sizeWH.getY())));
 	transform.tint(1.0, 1.0 - _fadeLevel, 1.0 - _fadeLevel, 1.0 - _fadeLevel);
 	tglBlit(blitImage, transform);
 

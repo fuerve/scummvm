@@ -43,6 +43,12 @@ FMVMenuScreen::~FMVMenuScreen() {
 	freeFMVWidgets();
 }
 
+void FMVMenuScreen::handleMouseWheel(bool up) {
+	uint index = up ? kWidgetPrevious : kWidgetNext;
+	if (_widgets[index]->isVisible())
+		_widgets[index]->onClick();
+}
+
 void FMVMenuScreen::open() {
 	StaticLocationScreen::open();
 

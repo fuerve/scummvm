@@ -69,6 +69,11 @@ public:
 	void saveLoadCurrent(ResourceSerializer *serializer) override;
 	void onEnginePause(bool pause) override;
 
+	/** Keep the most recent voice line available for replay in this scene. */
+	void rememberLine();
+	static bool repeatLine();
+	static void forgetLine();
+
 	/** Start playing the sound */
 	void play();
 

@@ -37,6 +37,7 @@ MODULE_OBJS := \
 	movement/stringpullingpath.o \
 	movement/turn.o \
 	movement/walk.o \
+	replay.o \
 	resources/anim.o \
 	resources/animhierarchy.o \
 	resources/animscript.o \

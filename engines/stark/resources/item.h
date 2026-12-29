@@ -164,6 +164,7 @@ public:
 
 	/** Obtain the title for one of the item's hotspots */
 	Common::String getHotspotTitle(uint32 hotspotIndex);
+	Common::String getHotspotId(uint32 hotspotIndex) const;
 
 	/** Check whether the item has runnable scripts for the specified action */
 	bool canPerformAction(uint32 action, uint32 hotspotIndex);

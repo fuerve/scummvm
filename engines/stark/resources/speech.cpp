@@ -67,6 +67,7 @@ void Speech::playSound() {
 	stopOtherSpeechesFromSameCharacter();
 
 	_soundResource = findChild<Sound>();
+	_soundResource->rememberLine();
 	_soundResource->play();
 }
 

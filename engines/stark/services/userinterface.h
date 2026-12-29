@@ -83,6 +83,7 @@ public:
 
 	void render();
 	void handleMouseMove(const Common::Point &pos);
+	void handleMouseWheel(bool up);
 	void handleMouseUp();
 	void handleClick();
 	void handleRightClick();
@@ -191,6 +192,9 @@ public:
 	/** Toggle subtitles on and off */
 	bool hasToggleSubtitleRequest() { return _shouldToggleSubtitle; }
 	void performToggleSubtitle();
+
+	bool canExplore() const;
+	void showHotspots(bool visible);
 
 	/** Perform an action after a keypress */
 	void handleActions(Common::CustomEventType customType);

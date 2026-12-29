@@ -52,6 +52,7 @@ public:
 	void open() override;
 	void close() override;
 	void onScreenChanged() override;
+	void handleRightClick() override;
 
 	/**
 	 * Wait for all effect sounds to complete

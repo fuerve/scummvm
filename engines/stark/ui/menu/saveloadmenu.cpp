@@ -51,6 +51,12 @@ SaveLoadMenuScreen::SaveLoadMenuScreen(Gfx::Driver *gfx, Cursor *cursor, Screen:
 SaveLoadMenuScreen::~SaveLoadMenuScreen() {
 }
 
+void SaveLoadMenuScreen::handleMouseWheel(bool up) {
+	uint index = up ? kWidgetBack : kWidgetNext;
+	if (_widgets[index]->isVisible())
+		_widgets[index]->onClick();
+}
+
 void SaveLoadMenuScreen::open() {
 	StaticLocationScreen::open();
 

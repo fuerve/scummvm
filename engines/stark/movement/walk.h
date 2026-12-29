@@ -85,6 +85,7 @@ private:
 
 	Common::Array<Resources::ItemVisual *> _avoidedItems;
 
+	bool _shiftRun = false;
 	bool _running;
 	bool _reachedDestination;
 	TurnDirection _turnDirection;

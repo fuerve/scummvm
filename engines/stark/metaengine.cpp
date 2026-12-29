@@ -22,6 +22,10 @@
 #include "engines/advancedDetector.h"
 #include "engines/stark/savemetadata.h"
 #include "engines/stark/stark.h"
+#include "engines/stark/replayoptions.h"
+#include "gui/ThemeEval.h"
+#include "gui/widget.h"
+#include "gui/widgets/popup.h"
 #include "engines/stark/services/stateprovider.h"
 
 #include "backends/keymapper/action.h"
@@ -72,6 +76,130 @@ static const ADExtraGuiOptionsMap optionsList[] = {
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 
+static const struct {
+	const char *key, *label;
+	int items[8];
+} kGroups[] = {
+	{"movementGroup", _s("Movement"), {Replay::kRunning, Replay::kSpeed, Replay::kAccelerate, Replay::kWheel, -1}},
+	{"markersGroup", _s("Hotspots"), {Replay::kColors, Replay::kSize, Replay::kOpacity, Replay::kLabels, Replay::kSeen, Replay::kInventoryHints, -1}},
+	{"captionsGroup", _s("Subtitles"), {Replay::kCaptions, Replay::kContrast, -1}},
+	{"sessionGroup", _s("Session"), {Replay::kInterval, Replay::kFocus, -1}}};
+
+// The launcher also exposes the original startup-only graphics options.
+class JourneyOptionsWidget : public GUI::OptionsContainerWidget {
+public:
+	JourneyOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &domain, const ExtraGuiOptions &startup)
+		: OptionsContainerWidget(boss, name, "StarkJourneyOptions", domain), _startup(startup) {
+		const Common::String prefix = _dialogLayout + ".";
+		for (const auto &opt : _startup)
+			_graphics.push_back(new GUI::CheckboxWidget(widgetsBoss(), prefix + opt.configOption, _(opt.label), _(opt.tooltip)));
+
+		for (const auto &group : kGroups) {
+			auto *heading = new GUI::StaticTextWidget(widgetsBoss(), prefix + group.key, _(group.label));
+			heading->setAlign(Graphics::kTextAlignStart);
+			for (int i : group.items) {
+				if (i < 0)
+					break;
+				const auto &opt = kSettings[i];
+				const Common::String id = prefix + opt.key;
+				Common::U32String hint = _(opt.label);
+				switch (i) {
+				case Replay::kRunning:
+					hint = _("Always run reverses the Shift key. Hold Shift to walk instead.");
+					break;
+				case Replay::kAccelerate:
+					hint = _("Hold the acceleration key during exploration to speed up the game.");
+					break;
+				case Replay::kInventoryHints:
+					hint = _("Mark possible targets for the selected inventory item. May reveal puzzle solutions.");
+					break;
+				case Replay::kInterval:
+					hint = _("Keep ten rotating checkpoints, separate from normal saves.");
+					break;
+				case Replay::kSeen:
+					hint = _("Show names and mark objects examined in this scene.");
+					break;
+				default:
+					break;
+				}
+				if (opt.count == 2) {
+					_checks[i] = new GUI::CheckboxWidget(widgetsBoss(), id, _(opt.label), hint);
+				} else {
+					auto *label = new GUI::StaticTextWidget(widgetsBoss(), id + "Label", _(opt.label), hint);
+					label->setAlign(Graphics::kTextAlignRight);
+					_choices[i] = new GUI::PopUpWidget(widgetsBoss(), id, hint);
+					for (int j = 0; j < opt.count; ++j)
+						_choices[i]->appendEntry(_(opt.choices[j]), j);
+				}
+			}
+		}
+	}
+
+	void load() override {
+		for (uint i = 0; i < _startup.size(); ++i) {
+			const auto &opt = _startup[i];
+			_graphics[i]->setState(ConfMan.hasKey(opt.configOption, _domain) ? ConfMan.getBool(opt.configOption, _domain) : opt.defaultState);
+		}
+		for (int i = 0; i < Replay::kCount; ++i) {
+			int value = settingValue(i, _domain);
+			if (_checks[i])
+				_checks[i]->setState(value != 0);
+			else
+				_choices[i]->setSelectedTag(value);
+		}
+	}
+
+	bool save() override {
+		bool changed = false;
+		for (uint i = 0; i < _startup.size(); ++i) {
+			const auto &opt = _startup[i];
+			bool previous = ConfMan.hasKey(opt.configOption, _domain) ? ConfMan.getBool(opt.configOption, _domain) : opt.defaultState;
+			if (previous != _graphics[i]->getState()) {
+				ConfMan.setBool(opt.configOption, _graphics[i]->getState(), _domain);
+				changed = true;
+			}
+		}
+		for (int i = 0; i < Replay::kCount; ++i) {
+			const int value = _checks[i] ? int(_checks[i]->getState()) : _choices[i]->getSelected();
+			if (value >= 0 && value != settingValue(i, _domain)) {
+				ConfMan.setInt(settingKey(i), value, _domain);
+				changed = true;
+			}
+		}
+		return changed;
+	}
+
+protected:
+	void defineLayout(GUI::ThemeEval &layout, const Common::String &name, const Common::String &overlay) const override {
+		layout.addDialog(name, overlay);
+		layout.addLayout(GUI::ThemeLayout::kLayoutVertical).addPadding(0, 0, 0, 0);
+		for (const auto &opt : _startup)
+			layout.addWidget(opt.configOption, "Checkbox");
+		for (const auto &group : kGroups) {
+			layout.addSpace(4).addWidget(group.key, "OptionsLabel");
+			for (int i : group.items) {
+				if (i < 0)
+					break;
+				const Common::String key = kSettings[i].key;
+				if (_checks[i]) {
+					layout.addWidget(key, "Checkbox");
+				} else {
+					layout.addLayout(GUI::ThemeLayout::kLayoutHorizontal).addPadding(0, 0, 0, 0);
+					layout.addWidget(key + "Label", "OptionsLabel");
+					layout.addWidget(key, "PopUp").closeLayout();
+				}
+			}
+		}
+		layout.closeLayout().closeDialog();
+	}
+
+private:
+	ExtraGuiOptions _startup;
+	Common::Array<GUI::CheckboxWidget *> _graphics;
+	GUI::CheckboxWidget *_checks[Replay::kCount] = {};
+	GUI::PopUpWidget *_choices[Replay::kCount] = {};
+};
+
 class StarkMetaEngine : public AdvancedMetaEngine<ADGameDescription> {
 public:
 	const char *getName() const override {
@@ -79,6 +207,10 @@ public:
 	}
 
 	Common::KeymapArray initKeymaps(const char *target) const override;
+
+	GUI::OptionsContainerWidget *buildEngineOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &target) const override {
+		return new JourneyOptionsWidget(boss, name, target, g_engine ? ExtraGuiOptions() : getExtraGuiOptions(target));
+	}
 
 	const ADExtraGuiOptionsMap *getAdvancedExtraGuiOptions() const override {
 		return optionsList;
@@ -271,6 +403,11 @@ Common::KeymapArray StarkMetaEngine::initKeymaps(const char *target) const {
 	gameKeyMap->addAction(act);
 
 	// I18N: A popup on screen shows shows the exits
+	act = new Action("SHOWTLJHOTSPOTS", _("Show interactive objects (hold)"));
+	act->setCustomEngineActionEvent(kActionShowHotspots);
+	act->addDefaultInputMapping("TAB");
+	gameKeyMap->addAction(act);
+
 	act = new Action("DISPLAYEXITS", _("Display all exits on current location"));
 	act->setCustomEngineActionEvent(kActionDisplayExits);
 	act->addDefaultInputMapping("x");
@@ -338,6 +475,45 @@ Common::KeymapArray StarkMetaEngine::initKeymaps(const char *target) const {
 	act->addDefaultInputMapping("JOY_BACK");
 	gameKeyMap->addAction(act);
 
+	act = new Action("TLJREPEAT", _("Replay last spoken line"));
+	act->setCustomEngineActionEvent(kActionRepeatLine);
+	act->addDefaultInputMapping("r");
+	gameKeyMap->addAction(act);
+
+	act = new Action("TLJOPTIONS", _("Journey settings"));
+	act->setCustomEngineActionEvent(kActionOptions);
+	act->addDefaultInputMapping("h");
+	gameKeyMap->addAction(act);
+
+	act = new Action("TLJHISTORY", _("Checkpoint history"));
+	act->setCustomEngineActionEvent(kActionHistory);
+	act->addDefaultInputMapping("j");
+	gameKeyMap->addAction(act);
+
+	act = new Action("TLJSEARCH", _("Search conversation log"));
+	act->setCustomEngineActionEvent(kActionSearch);
+	act->addDefaultInputMapping("k");
+	gameKeyMap->addAction(act);
+
+	act = new Action("TLJCLEAN", _("Toggle clean view"));
+	act->setCustomEngineActionEvent(kActionClean);
+	act->addDefaultInputMapping("c");
+	gameKeyMap->addAction(act);
+
+	act = new Action("TLJSPEEDUP", _("Accelerate exploration (hold)"));
+	act->setCustomEngineActionEvent(kActionSpeedUp);
+	act->addDefaultInputMapping("SPACE");
+	gameKeyMap->addAction(act);
+
+	act = new Action("TLJQUICKSAVE", _("Quick save"));
+	act->setCustomEngineActionEvent(kActionQuickSave);
+	act->addDefaultInputMapping("F11");
+	gameKeyMap->addAction(act);
+
+	act = new Action("TLJQUICKLOAD", _("Quick load (press twice)"));
+	act->setCustomEngineActionEvent(kActionQuickLoad);
+	act->addDefaultInputMapping("F12");
+	gameKeyMap->addAction(act);
 
 	KeymapArray keymaps(2);
 	keymaps[0] = engineKeyMap;

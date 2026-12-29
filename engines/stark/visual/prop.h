@@ -49,6 +49,7 @@ public:
 	void setModel(Formats::BiffMesh *model);
 	void setTexture(Gfx::TextureSet *texture);
 
+	Common::Rect hotspotBounds(const Math::Vector3d &position, float direction);
 	bool intersectRay(const Math::Ray &ray, const Math::Vector3d &position, float direction);
 	virtual void render(const Math::Vector3d &position, float direction, const Gfx::LightEntryArray &lights) = 0;
 

@@ -38,6 +38,12 @@ DiaryPagesScreen::DiaryPagesScreen(Gfx::Driver *gfx, Cursor *cursor) :
 DiaryPagesScreen::~DiaryPagesScreen() {
 }
 
+void DiaryPagesScreen::handleMouseWheel(bool up) {
+	uint index = up ? kWidgetBack : kWidgetNext;
+	if (_widgets[index]->isVisible())
+		_widgets[index]->onClick();
+}
+
 void DiaryPagesScreen::open() {
 	StaticLocationScreen::open();
 

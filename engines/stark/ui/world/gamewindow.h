@@ -25,6 +25,7 @@
 #include "engines/stark/gfx/faderenderer.h"
 #include "engines/stark/gfx/renderentry.h"
 #include "engines/stark/ui/window.h"
+#include "engines/stark/replay.h"
 
 #include "common/scummsys.h"
 #include "common/rect.h"
@@ -32,6 +33,11 @@
 
 namespace Stark {
 
+namespace Gfx {
+class SurfaceRenderer;
+class Bitmap;
+} // namespace Gfx
+class VisualText;
 class ActionMenu;
 class InventoryWindow;
 
@@ -40,11 +46,19 @@ public:
 	GameWindow(Gfx::Driver *gfx, Cursor *cursor, ActionMenu *actionMenu, InventoryWindow *inventory);
 	virtual ~GameWindow();
 
+	bool actionMenuVisible() const;
+
 	/** Clear the location dependent state */
 	void reset();
 
 	/** Update when the screen resolution has changed */
 	void onScreenChanged();
+
+	void showHotspots(bool visible) {
+		if (!visible || !_showHotspots)
+			_markerAge = 100;
+		_showHotspots = visible;
+	}
 
 	/** Toggle the display of exit locations */
 	void toggleExitDisplay() { _displayExit = !_displayExit; }
@@ -69,6 +83,25 @@ protected:
 
 	VisualImageXMG *_exitArrow, *_exitArrowLeft, *_exitArrowRight;
 	int _exitLeftBoundary, _exitRightBoundary;
+
+	bool _showHotspots = false;
+	uint _markerAge = 100;
+	struct Marker {
+		Common::Point p;
+		Common::String name;
+		int color;
+	};
+	Common::Array<Marker> _markers;
+	Common::Array<VisualText *> _labels;
+	// The second column holds option values and the shared notice widget.
+	VisualText *_rows[2 * Replay::kPanelRows];
+	void drawPanel();
+	Gfx::SurfaceRenderer *_markerRenderer;
+	Gfx::Bitmap *_markerBitmap[3][5];
+	bool markerHit(Gfx::RenderEntry *entry, int index, const Common::Point &p) const;
+	bool findMarkerPosition(Gfx::RenderEntry *entry, uint index, const Common::Rect &region, Common::Point &position) const;
+	void collectMarkers();
+	void drawMarkers();
 
 	bool _displayExit;
 };

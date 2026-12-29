@@ -310,16 +310,16 @@ void VisualText::freeBitmap() {
 	_bitmap = nullptr;
 }
 
-void VisualText::render(const Common::Point &position) {
+void VisualText::render(const Common::Point &position, uint percent) {
 	if (!_bitmap) {
 		createBitmap();
 	}
 
-	if (_backgroundColor.a != 0) {
-		_surfaceRenderer->fill(_backgroundColor, position, _bitmap->width(), _bitmap->height());
-	}
-
-	_surfaceRenderer->render(_bitmap, position);
+	const uint w = _bitmap->width() * percent / 100;
+	const uint h = _bitmap->height() * percent / 100;
+	if (_backgroundColor.a != 0)
+		_surfaceRenderer->fill(_backgroundColor, position, w, h);
+	_surfaceRenderer->render(_bitmap, position, w, h);
 }
 
 void VisualText::reset() {

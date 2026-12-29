@@ -120,6 +120,8 @@ Common::Rect InventoryWindow::getItemRect(uint32 slot, VisualImageXMG *image) co
 
 void InventoryWindow::onRender() {
 	_renderEntries = StarkGlobal->getInventory()->getInventoryRenderEntries();
+	while (_firstVisibleSlot && _firstVisibleSlot >= _renderEntries.size())
+		_firstVisibleSlot -= _visibleSlotsCount;
 
 	_backgroundImage->render(Common::Point(_backgroundRect.left, _backgroundRect.top), false);
 	drawScrollArrows();
@@ -270,7 +272,7 @@ bool InventoryWindow::isSlotVisible(uint32 slot) const {
 }
 
 bool InventoryWindow::canScrollDown() const {
-	return _renderEntries.size() - _firstVisibleSlot > _visibleSlotsCount;
+	return _firstVisibleSlot + _visibleSlotsCount < _renderEntries.size();
 }
 
 bool InventoryWindow::canScrollUp() const {

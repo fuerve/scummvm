@@ -25,6 +25,7 @@
 
 #include "engines/stark/services/services.h"
 #include "engines/stark/services/staticprovider.h"
+#include "engines/stark/services/userinterface.h"
 
 #include "engines/stark/resources/item.h"
 #include "engines/stark/resources/location.h"
@@ -109,6 +110,11 @@ void StaticLocationScreen::onMouseMove(const Common::Point &pos) {
 	}
 
 	_cursor->setCursorType(_hoveredWidgetIndex > 0 ? Cursor::kActive : Cursor::kDefault);
+}
+
+void StaticLocationScreen::handleRightClick() {
+	if (getName() != Screen::kScreenMainMenu)
+		StarkUserInterface->backPrevScreen();
 }
 
 void StaticLocationScreen::onClick(const Common::Point &pos) {

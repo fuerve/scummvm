@@ -26,11 +26,13 @@
 #include "engines/engine.h"
 
 #include "engines/stark/services/userinterface.h"
+#include "engines/stark/replay.h"
 
 #include "engines/stark/gfx/driver.h"
 
 #include "engines/stark/services/diary.h"
 #include "engines/stark/services/gameinterface.h"
+#include "engines/stark/services/dialogplayer.h"
 #include "engines/stark/services/global.h"
 #include "engines/stark/services/services.h"
 #include "engines/stark/services/staticprovider.h"
@@ -145,6 +147,23 @@ void UserInterface::onGameLoop() {
 
 void UserInterface::handleMouseMove(const Common::Point &pos) {
 	_cursor->setMousePosition(pos);
+}
+
+void UserInterface::handleMouseWheel(bool up) {
+	if (_modalDialog->isVisible() || !_currentScreen)
+		return;
+
+	if (!isInGameScreen()) {
+		_currentScreen->handleMouseWheel(up);
+	} else if (_gameScreen->getGameWindow()->actionMenuVisible()) {
+		return;
+	} else if (isInventoryOpen()) {
+		handleActions(up ? kActionInventoryScrollUp : kActionInventoryScrollDown);
+	} else if (StarkDialogPlayer->isRunning()) {
+		handleActions(up ? kActionDialogueScrollUp : kActionDialogueScrollDown);
+	} else if (replay().value[Replay::kWheel] && canExplore()) {
+		handleActions(up ? kActionCycleBackInventory : kActionCycleForwardInventory);
+	}
 }
 
 void UserInterface::handleMouseUp() {
@@ -302,6 +321,15 @@ bool UserInterface::skipFMV() {
 }
 
 void UserInterface::render() {
+	if (isInGameScreen() && (replay().clean || replay().panel != Replay::kClosed)) {
+		_gameScreen->getGameWindow()->render();
+		if (replay().panel == Replay::kOptions) {
+			_cursor->setMouseHint("");
+			_cursor->setCursorType(Cursor::kDefault);
+			_cursor->render();
+		}
+		return;
+	}
 	_currentScreen->render();
 
 	if (_modalDialog->isVisible()) {
@@ -437,6 +465,15 @@ void UserInterface::doQueuedScreenChange() {
 		_fmvScreen->play(_shouldPlayFmv);
 		_shouldPlayFmv.clear();
 	}
+}
+
+bool UserInterface::canExplore() const {
+	return isInGameScreen() && isInteractive() && !_modalDialog->isVisible() && !isInventoryOpen() && !_gameScreen->getGameWindow()->actionMenuVisible() && !StarkDialogPlayer->isRunning();
+}
+
+void UserInterface::showHotspots(bool visible) {
+	if (_gameScreen)
+		_gameScreen->getGameWindow()->showHotspots(visible && isInGameScreen() && isInteractive() && !_modalDialog->isVisible());
 }
 
 void UserInterface::handleActions(Common::CustomEventType customType) {

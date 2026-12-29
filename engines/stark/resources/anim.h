@@ -119,6 +119,7 @@ public:
 	virtual int getPointHotspotIndex(const Common::Point &point) const;
 
 	/** Get the hotspot position for a given index of a pat-table */
+	virtual const Image *hotspotImage() const { return nullptr; }
 	virtual Common::Point getHotspotPosition(uint index) const { return Common::Point(-1, -1); }
 
 	/**
@@ -186,6 +187,7 @@ public:
 	void selectFrame(uint32 frameIndex) override;
 	Visual *getVisual() override;
 	int getPointHotspotIndex(const Common::Point &point) const override;
+	const Image *hotspotImage() const override { return _currentFrameImage; }
 	Common::Point getHotspotPosition(uint index) const override;
 
 protected:

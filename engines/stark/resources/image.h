@@ -71,6 +71,7 @@ public:
 	int indexForPoint(const Common::Point &point) const;
 
 	/** Get the hotspot position for a given index of a pat-table */
+	const Common::Array<Polygon> &hotspotPolygons() const { return _polygons; }
 	Common::Point getHotspotPosition(uint index) const;
 
 protected:

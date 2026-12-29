@@ -90,6 +90,7 @@ private:
 	VisualImageXMG *_scrollDownArrowImage;
 	VisualImageXMG *_dialogOptionBullet;
 	VisualText *_subtitleVisual;
+	bool _largeSubtitle = false;
 
 	bool _scrollUpArrowVisible;
 	bool _scrollDownArrowVisible;

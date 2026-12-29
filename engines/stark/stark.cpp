@@ -25,6 +25,7 @@
 #include "engines/stark/debug.h"
 #include "engines/stark/resources/level.h"
 #include "engines/stark/resources/location.h"
+#include "engines/stark/resources/sound.h"
 #include "engines/stark/savemetadata.h"
 #include "engines/stark/scene.h"
 #include "engines/stark/services/userinterface.h"
@@ -93,6 +94,7 @@ StarkEngine::~StarkEngine() {
 }
 
 Common::Error StarkEngine::run() {
+	replay().setup();
 	setDebugger(new Console());
 	_frameLimiter = new Graphics::FrameLimiter(_system, ConfMan.getInt("engine_speed"));
 
@@ -147,6 +149,11 @@ Common::Error StarkEngine::run() {
 
 	// Start running
 	mainLoop();
+	closePanel();
+	if (_focusPause.isActive())
+		_focusPause.clear();
+	if (_gamePauseToken.isActive())
+		_gamePauseToken.clear();
 
 	services.staticProvider->shutdown();
 	services.resourceProvider->shutdown();
@@ -170,6 +177,7 @@ void StarkEngine::mainLoop() {
 
 		StarkUserInterface->doQueuedScreenChange();
 
+		updateReplay();
 		updateDisplayScene();
 
 		// Swap buffers
@@ -181,11 +189,124 @@ void StarkEngine::mainLoop() {
 void StarkEngine::processEvents() {
 	Common::Event e;
 	while (g_system->getEventManager()->pollEvent(e)) {
+		Replay &r = replay();
+		const bool start = e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START;
+		const bool end = e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_END;
+		if (e.type == Common::EVENT_FOCUS_LOST) {
+			r.clearHeld();
+			r.pending = -1;
+			StarkUserInterface->showHotspots(false);
+			if (r.value[Replay::kFocus] && StarkUserInterface->isInGameScreen() && !_focusPause.isActive())
+				_focusPause = pauseEngine();
+			continue;
+		}
+		if (e.type == Common::EVENT_FOCUS_GAINED) {
+			if (_focusPause.isActive())
+				_focusPause.clear();
+			continue;
+		}
+		if (_focusPause.isActive() && e.type != Common::EVENT_SCREEN_CHANGED)
+			continue;
+		if (r.panel != Replay::kClosed && e.type != Common::EVENT_SCREEN_CHANGED) {
+			if (r.panel == Replay::kOptions && (e.type == Common::EVENT_MOUSEMOVE ||
+												e.type == Common::EVENT_LBUTTONUP || e.type == Common::EVENT_RBUTTONUP)) {
+				StarkUserInterface->handleMouseMove(e.mouse);
+				Common::Point pos = StarkGfx->convertCoordinateCurrentToOriginal(e.mouse);
+				pos.y -= Gfx::Driver::kTopBorderHeight;
+				r.hover = -1;
+				if (Common::Rect(530, 15, 602, 38).contains(pos))
+					r.hover = Replay::kCount;
+				else if (Common::Rect(36, 41, 602, 41 + 22 * Replay::kCount).contains(pos))
+					r.hover = (pos.y - 41) / 22;
+				if (e.type != Common::EVENT_MOUSEMOVE && r.hover >= 0) {
+					if (r.hover == Replay::kCount)
+						closePanel();
+					else
+						r.option(r.hover, e.type == Common::EVENT_LBUTTONUP ? 1 : -1);
+				}
+			}
+			if (e.type == Common::EVENT_KEYDOWN && !e.kbdRepeat)
+				panelKey(e.kbd);
+			if (start && e.customType == kActionSkip)
+				closePanel();
+			if (StarkResourceProvider->hasLocationChangeRequest())
+				return;
+			continue;
+		}
+		if (end && e.customType == kActionSpeedUp)
+			r.fast = false;
+		if (start && e.customType != kActionShowHotspots && e.customType != kActionSaveScreenshot)
+			StarkUserInterface->showHotspots(false);
+		if (r.clean && e.type != Common::EVENT_SCREEN_CHANGED) {
+			if (!isPaused() && start && (e.customType == kActionClean || e.customType == kActionSkip))
+				r.clean = false;
+			else if (start && e.customType == kActionSaveScreenshot)
+				_system->saveScreenshot();
+			continue;
+		}
+		if ((start || end) && e.customType == kActionShowHotspots) {
+			StarkUserInterface->showHotspots(!isPaused() && start);
+			continue;
+		}
+		if (e.type == Common::EVENT_WHEELUP || e.type == Common::EVENT_WHEELDOWN) {
+			if (!isPaused() && !StarkResourceProvider->hasLocationChangeRequest())
+				StarkUserInterface->handleMouseWheel(e.type == Common::EVENT_WHEELUP);
+			continue;
+		}
+		if (!isPaused() && StarkUserInterface->canExplore() && !StarkResourceProvider->hasLocationChangeRequest()) {
+			if (e.type == Common::EVENT_KEYDOWN || e.type == Common::EVENT_KEYUP)
+				r.shift = (e.kbd.flags & Common::KBD_SHIFT) != 0;
+			if (start && !e.kbdRepeat) {
+				if (e.customType != kActionQuickLoad)
+					r.pending = -1;
+				switch (e.customType) {
+				case kActionRepeatLine:
+					if (!Resources::Sound::repeatLine())
+						r.message("No finished voice line in this scene");
+					continue;
+				case kActionOptions:
+					openPanel(Replay::kOptions);
+					continue;
+				case kActionHistory:
+					openPanel(Replay::kHistory);
+					continue;
+				case kActionSearch:
+					openPanel(Replay::kSearch);
+					continue;
+				case kActionClean:
+					r.clean = true;
+					r.clearHeld();
+					continue;
+				case kActionSpeedUp:
+					r.fast = true;
+					continue;
+				case kActionQuickSave:
+					saveReplay(true);
+					continue;
+				case kActionQuickLoad: {
+					const int index = Replay::lastSaveIndex(true);
+					if (index < 0)
+						r.message("No quick save yet. Use F11 first.");
+					else if (r.pending == Replay::kFirstSlot + index) {
+						restoreReplay(r.pending);
+						return;
+					} else {
+						r.pending = Replay::kFirstSlot + index;
+						r.message("Press F12 again to load your latest quick save");
+					}
+					continue;
+				}
+				default:
+					break;
+				}
+			}
+		}
+
 		// Handle any buttons, keys and joystick operations
 
 		if (isPaused()) {
 			// Only pressing key P to resume the game is allowed when the game is paused
-			if (e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && e.customType == kActionPause) {
+			if (_gamePauseToken.isActive() && e.type == Common::EVENT_CUSTOM_ENGINE_ACTION_START && e.customType == kActionPause) {
 				_gamePauseToken.clear();
 			}
 			continue;
@@ -250,13 +371,16 @@ void StarkEngine::updateDisplayScene() {
 			// When the game is in fast forward mode, update
 			// the game resources for multiple frames,
 			// but render only once.
-		} while (StarkGlobal->isFastForward() && frames < 100);
+		} while (!StarkResourceProvider->hasLocationChangeRequest() &&
+				 ((StarkGlobal->isFastForward() && frames < 100) ||
+				  (replay().fast && frames <= replay().value[Replay::kAccelerate] && StarkUserInterface->canExplore())));
 		StarkGlobal->setNormalSpeed();
 	}
 
 	// Render the current scene
 	// Update the UI state before displaying the scene
-	StarkUserInterface->onGameLoop();
+	if (replay().panel == Replay::kClosed && !replay().clean && !_focusPause.isActive())
+		StarkUserInterface->onGameLoop();
 
 	// Tell the UI to render, and update implicitly, if this leads to new mouse-over events.
 	StarkUserInterface->render();
@@ -337,6 +461,11 @@ void StarkEngine::checkRecommendedDatafiles() {
 	}
 }
 
+void StarkEngine::applyGameSettings() {
+	replay().clearHeld();
+	replay().reloadSettings();
+}
+
 bool StarkEngine::hasFeature(EngineFeature f) const {
 	// The TinyGL renderer does not support arbitrary resolutions for now
 	Common::String rendererConfig = ConfMan.get("renderer");
@@ -354,11 +483,11 @@ bool StarkEngine::hasFeature(EngineFeature f) const {
 			0);
 	bool softRenderer = matchingRendererType == Graphics::kRendererTypeTinyGL;
 
-	return
-		(f == kSupportsLoadingDuringRuntime) ||
-		(f == kSupportsSavingDuringRuntime) ||
-		(f == kSupportsArbitraryResolutions && !softRenderer) ||
-		(f == kSupportsReturnToLauncher);
+	return (f == kSupportsChangingOptionsDuringRuntime) ||
+		   (f == kSupportsLoadingDuringRuntime) ||
+		   (f == kSupportsSavingDuringRuntime) ||
+		   (f == kSupportsArbitraryResolutions && !softRenderer) ||
+		   (f == kSupportsReturnToLauncher);
 }
 
 bool StarkEngine::canLoadGameStateCurrently(Common::U32String *msg) {
@@ -382,6 +511,8 @@ Common::Error StarkEngine::loadGameState(int slot) {
 		return metadataErrorCode;
 	}
 
+	replay().elapsed = 0;
+	replay().clearHeld();
 	// Reset the UI
 	StarkUserInterface->skipFMV();
 	StarkUserInterface->clearLocationDependentState();
@@ -480,6 +611,8 @@ Common::Error StarkEngine::saveGameState(int slot, const Common::String &desc, b
 		StarkUserInterface->freeGameScreenThumbnail();
 	}
 
+	if (Replay::isReplaySlot(slot))
+		save->finalize();
 	if (save->err()) {
 		warning("An error occurred when writing '%s'", filename.c_str());
 		delete save;
@@ -492,6 +625,8 @@ Common::Error StarkEngine::saveGameState(int slot, const Common::String &desc, b
 }
 
 Common::String StarkEngine::formatSaveName(const char *target, int slot) {
+	if (Replay::isReplaySlot(slot))
+		return Common::String::format("%s-replay-%02d.tlj", target, slot - Replay::kFirstSlot);
 	return Common::String::format("%s-%03d.tlj", target, slot);
 }
 

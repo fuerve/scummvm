@@ -108,6 +108,9 @@ public:
 	/** Compare two render entries by their sort keys */
 	static bool compare(const RenderEntry *x, const RenderEntry *y);
 
+	/** Candidate region for click tests in game-window coordinates. */
+	Common::Rect hotspotBounds() const;
+
 	/**
 	 * Compute the 2D screen space bounding rect for the item,
 	 * in original game view coordinates.
